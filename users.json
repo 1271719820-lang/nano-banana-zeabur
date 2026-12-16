@@ -1,0 +1,195 @@
+{
+  "xinrui888": {
+    "phone": "xinrui888",
+    "nickname": "管理员",
+    "password": "xinrui888",
+    "credits": 4783,
+    "totalGenerated": 15,
+    "history": [
+      {
+        "timestamp": "2026-12-13T16:30:54.020Z",
+        "prompt": "模特从远处走过来站在镜头前转一圈最后站立住，镜头缓慢对焦服装细节",
+        "size": "null",
+        "ratio": "adaptive",
+        "duration": "5",
+        "resolution": "1080p",
+        "model": "wan-3.0",
+        "type": "video",
+        "url": "https://file5.aitohumanize.com/file/f9b91284ca634db183f6414350782acb.mp4",
+        "success": true
+      },
+      {
+        "timestamp": "2026-12-13T16:24:10.319Z",
+        "prompt": "模特从远处走过来站在镜头前转一圈最后站立住，镜头缓慢对焦服装细节",
+        "size": "null",
+        "ratio": "adaptive",
+        "duration": "5",
+        "resolution": "480p",
+        "model": "wan-3.0",
+        "type": "video",
+        "url": "https://file8.aitohumanize.com/file/74b8f58db3bf4edabea1127c65210ee6.mp4",
+        "success": true
+      },
+      {
+        "timestamp": "2026-12-13T16:18:56.106Z",
+        "prompt": "模特走动起来转一圈，镜头缓慢对焦服装细节",
+        "size": "null",
+        "ratio": "16:9",
+        "duration": "5",
+        "resolution": "480p",
+        "model": "wan-3.0",
+        "type": "video",
+        "url": "https://file8.aitohumanize.com/file/6a71ac3afa79430495df0c83b0c415cd.mp4",
+        "success": true
+      },
+      {
+        "timestamp": "2026-12-13T13:25:23.262Z",
+        "prompt": "参考图片设计类似的图案，变化大一些",
+        "size": "1K",
+        "ratio": "1:1",
+        "duration": "null",
+        "resolution": "null",
+        "model": "gpt-image-2.6-flare",
+        "type": "image",
+        "url": "https://file1.aitohumanize.com/file/06b841bd0a824bf2a41b53301b4b764f.png",
+        "success": true
+      },
+      {
+        "timestamp": "2026-12-13T13:18:15.577Z",
+        "prompt": "参考图片设计类似的图案，变化大一些",
+        "size": "1K",
+        "ratio": "1:1",
+        "duration": "null",
+        "resolution": "null",
+        "model": "gpt-image-2.6-flare",
+        "type": "image",
+        "url": "https://file8.aitohumanize.com/file/d0a138b2755742a59a55ec991e23ac05.svg",
+        "success": true
+      },
+      {
+        "timestamp": "2026-12-13T11:25:26.531Z",
+        "prompt": "参考图片设计类似的图案，变化大一些",
+        "size": "1K",
+        "ratio": "1:1",
+        "duration": "null",
+        "resolution": "null",
+        "model": "gpt-image-2.6",
+        "type": "image",
+        "url": "https://file1.aitohumanize.com/file/aefa4483dadc4697ab293964cf31c10d.svg",
+        "success": true
+      },
+      {
+        "timestamp": "2026-12-13T11:23:42.982Z",
+        "prompt": "参考图片设计类似的图案，变化大一些",
+        "size": "1K",
+        "ratio": "1:1",
+        "duration": "null",
+        "resolution": "null",
+        "model": "gpt-image-2.6",
+        "type": "image",
+        "url": "https://file1.aitohumanize.com/file/6fbc44bbcdc74d8c81078f6f2a148c53.gif",
+        "success": true
+      },
+      {
+        "timestamp": "2026-12-13T09:46:24.883Z",
+        "prompt": "一朵缓缓张开的骷髅花朵，镜头由远到近聚焦",
+        "size": "null",
+        "ratio": "adaptive",
+        "duration": "5",
+        "resolution": "480p",
+        "model": "wan-3.0",
+        "type": "video",
+        "url": "https://file2.aitohumanize.com/file/b809544342f54ee2a228d982efc56523.mp4",
+        "success": true
+      },
+      {
+        "timestamp": "2026-12-13T09:35:31.086Z",
+        "prompt": "参考图片设计类似的图案，变化大一些，透明背景",
+        "size": "1K",
+        "ratio": "1:1",
+        "duration": "null",
+        "resolution": "null",
+        "model": "nano-banana-3",
+        "type": "image",
+        "url": "https://file5.aitohumanize.com/file/6c3b44aa856b49c18f2967d28da76080.png",
+        "success": true
+      },
+      {
+        "timestamp": "2026-12-13T09:31:55.254Z",
+        "prompt": "参考图片设计类似的图案，变化大一些",
+        "size": "1K",
+        "ratio": "1:1",
+        "duration": "null",
+        "resolution": "null",
+        "model": "gpt-image-2.6",
+        "type": "image",
+        "url": "https://file8.aitohumanize.com/file/f819a912e0094763ae21be6658a7605d.png",
+        "success": true
+      },
+      {
+        "timestamp": "2026-03-30T11:20:47.554Z",
+        "prompt": "把图二模特的身上的T恤换成黑色的，图案换成图一的图案，细节清晰化",
+        "size": "4K",
+        "ratio": "3:4",
+        "model": "nano-banana-pro",
+        "cost": 10,
+        "success": true
+      },
+      {
+        "timestamp": "2026-03-30T11:07:26.506Z",
+        "prompt": "参考两个图案进行设计类似的水彩花卉插画，区别大一些，白色背景",
+        "size": "2K",
+        "ratio": "3:4",
+        "model": "nano-banana-2",
+        "cost": 6,
+        "success": true
+      },
+      {
+        "timestamp": "2026-03-30T11:05:22.268Z",
+        "prompt": "结合两个图案进行设计类似的水彩花卉插画，区别大一些，白色背景",
+        "size": "4K",
+        "ratio": "3:4",
+        "model": "nano-banana-2",
+        "cost": 10,
+        "success": true
+      },
+      {
+        "timestamp": "2026-03-30T10:42:02.493Z",
+        "prompt": "结合两个图进行设计类事的水彩花卉，区别大一些，白色背景",
+        "size": "2K",
+        "ratio": "3:4",
+        "model": "nano-banana-fast",
+        "cost": 4,
+        "success": true
+      },
+      {
+        "timestamp": "2026-03-30T10:40:46.465Z",
+        "prompt": "结合两个图进行设计类事的水彩花卉，区别大一些，白色背景",
+        "size": "1K",
+        "ratio": "3:4",
+        "model": "nano-banana-fast",
+        "cost": 3,
+        "success": true
+      }
+    ],
+    "rechargeHistory": [],
+    "isLegacy": true
+  },
+  "17620868966": {
+    "phone": "17620868966",
+    "nickname": "星星",
+    "password": "17620868966",
+    "credits": 600,
+    "totalGenerated": 0,
+    "history": [],
+    "rechargeHistory": [
+      {
+        "timestamp": "2026-12-16T13:32:47.269Z",
+        "amount": 600,
+        "afterCredits": 600,
+        "note": "管理员充值"
+      }
+    ],
+    "createdAt": "2026-12-16T13:31:59.377Z"
+  }
+}

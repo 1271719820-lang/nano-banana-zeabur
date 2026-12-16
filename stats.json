@@ -1,0 +1,124 @@
+{
+  "708-20vip": {
+    "dailyLimit": 30,
+    "name": "708靓仔",
+    "todayCount": 9,
+    "totalGenerated": 12,
+    "lastResetDate": "Mon Mar 30 2026",
+    "history": [
+      {
+        "timestamp": "2026-03-30T10:15:21.462Z",
+        "prompt": "设计类事的手绘水彩图案，区别大一些",
+        "size": "2K",
+        "ratio": "3:4",
+        "model": "nano-banana-pro",
+        "success": true
+      },
+      {
+        "timestamp": "2026-03-30T10:11:35.069Z",
+        "prompt": "设计类事的手绘水彩图案，区别大一些",
+        "size": "2K",
+        "ratio": "3:4",
+        "model": "nano-banana-fast",
+        "success": true
+      },
+      {
+        "timestamp": "2026-03-30T10:09:51.503Z",
+        "prompt": "设计类似的水彩水果插画，区别大一些",
+        "size": "4K",
+        "ratio": "3:4",
+        "model": "nano-banana-fast",
+        "success": true
+      },
+      {
+        "timestamp": "2026-03-30T09:06:05.598Z",
+        "prompt": "图案细节清晰化，超清晰",
+        "size": "4K",
+        "ratio": "9:16",
+        "model": "nano-banana-pro",
+        "success": true
+      },
+      {
+        "timestamp": "2026-03-30T07:00:51.679Z",
+        "prompt": "图案细节清晰化，超清晰",
+        "size": "2K",
+        "ratio": "9:16",
+        "model": "nano-banana-fast",
+        "success": true
+      },
+      {
+        "timestamp": "2026-03-30T04:01:09.061Z",
+        "prompt": "清晰化图片细节，4k超清晰",
+        "size": "4K",
+        "ratio": "3:4",
+        "model": "nano-banana-pro",
+        "success": true
+      },
+      {
+        "timestamp": "2026-03-30T03:59:31.155Z",
+        "prompt": "清晰化图片细节，4k超清晰",
+        "size": "4K",
+        "ratio": "9:16",
+        "model": "nano-banana-pro",
+        "success": true
+      },
+      {
+        "timestamp": "2026-03-30T03:58:11.122Z",
+        "prompt": "清晰化图片细节，4k超清晰",
+        "size": "4K",
+        "ratio": "9:16",
+        "model": "nano-banana-pro",
+        "success": true
+      },
+      {
+        "timestamp": "2026-03-30T03:25:15.506Z",
+        "prompt": "把图片细节清晰化",
+        "size": "4K",
+        "ratio": "3:4",
+        "model": "nano-banana-fast",
+        "success": true
+      },
+      {
+        "timestamp": "2026-03-29T10:37:19.533Z",
+        "prompt": "图案细节清晰化，保持图案不变，原生4k超清晰的",
+        "size": "4K",
+        "ratio": "9:16",
+        "model": "nano-banana-fast",
+        "success": true
+      },
+      {
+        "timestamp": "2026-03-29T10:23:56.195Z",
+        "prompt": "把图案清晰化，4k超清晰原生图",
+        "size": "4K",
+        "ratio": "9:16",
+        "model": "nano-banana-fast",
+        "success": true
+      },
+      {
+        "timestamp": "2026-03-29T10:21:20.444Z",
+        "prompt": "把图案清晰化",
+        "size": "2K",
+        "ratio": "1:1",
+        "model": "nano-banana-fast",
+        "success": true
+      }
+    ]
+  },
+  "xinrui888": {
+    "dailyLimit": 500,
+    "name": "管理员",
+    "todayCount": 1,
+    "totalGenerated": 1,
+    "lastResetDate": "Mon Mar 30 2026",
+    "history": [
+      {
+        "timestamp": "2026-03-30T10:19:32.415Z",
+        "prompt": "设计类事的手绘水彩海棠果插画，区别大一些",
+        "size": "4K",
+        "ratio": "3:4",
+        "model": "nano-banana-pro",
+        "success": true
+      }
+    ]
+  }
+}

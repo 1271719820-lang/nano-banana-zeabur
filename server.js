@@ -1,0 +1,760 @@
+const express = require('express');
+const multer = require('multer');
+const cors = require('cors');
+const path = require('path');
+const fs = require('fs');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// ===== GRSAI 配置 =====
+const GRSAI_BASE_URL = "https://grsai.dakka.com.cn";
+const GRSAI_API_KEY = "sk-a1c7ff1ce99f4e03a5aed5ddb82dce58";
+
+// ===== 积分定价 =====
+const IMAGE_PRICING = {
+    'gpt-image-2.6': { '1K': 2 },
+    'gpt-image-2.6-flare': { '1K': 6, '2K': 12, '4K': 16 },
+    'nano-banana-3': { '1K': 4, '2K': 8, '4K': 12 }
+};
+const VIDEO_PRICING = {
+    'wan-3.0': { base: 2 },
+    'happywan': { base: 3 },
+    'agnes-video-2.5': { base: 1.5 }
+};
+const RES_MULTIPLIER = { '480p': 0.5, '720p': 1, '1080p': 2, '2k': 4 };
+
+// ===== 数据库模式：有 DATABASE_URL 用 PostgreSQL，否则用本地 users.json =====
+const USE_PG = !!process.env.DATABASE_URL;
+const USERS_FILE = path.join(__dirname, 'users.json');
+let pool = null;
+let jsonUsers = {};
+
+function normalizeUser(key, v) {
+    return {
+        phone: v.phone || key,
+        nickname: v.nickname || v.name || key,
+        password: v.password || key,
+        credits: Number(v.credits ?? 0),
+        totalGenerated: Number(v.totalGenerated ?? v.total_generated ?? 0),
+        history: Array.isArray(v.history) ? v.history : [],
+        rechargeHistory: Array.isArray(v.rechargeHistory) ? v.rechargeHistory : [],
+        createdAt: v.createdAt || null
+    };
+}
+
+function loadJsonUsers() {
+    try {
+        if (fs.existsSync(USERS_FILE)) {
+            const raw = JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
+            const result = {};
+            for (const [k, v] of Object.entries(raw)) {
+                const u = normalizeUser(k, v);
+                result[u.phone] = u;
+            }
+            jsonUsers = result;
+        }
+    } catch (e) {
+        console.error('读取 users.json 失败:', e);
+        jsonUsers = {};
+    }
+}
+
+function saveJsonUsers() {
+    try {
+        fs.writeFileSync(USERS_FILE, JSON.stringify(jsonUsers, null, 2));
+    } catch (e) {
+        console.error('保存 users.json 失败:', e);
+    }
+}
+
+if (USE_PG) {
+    const { Pool } = require('pg');
+    const isRemote = process.env.DATABASE_URL.includes('railway') ||
+                     process.env.DATABASE_URL.includes('rlwy.net') ||
+                     process.env.DATABASE_URL.includes('sslmode=require');
+    pool = new Pool({
+        connectionString: process.env.DATABASE_URL,
+        ssl: isRemote ? { rejectUnauthorized: false } : false
+    });
+}
+
+async function initDB() {
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS users (
+            phone TEXT PRIMARY KEY,
+            nickname TEXT NOT NULL,
+            password TEXT NOT NULL,
+            credits INTEGER DEFAULT 0,
+            total_generated INTEGER DEFAULT 0,
+            created_at TIMESTAMPTZ DEFAULT NOW()
+        );
+        CREATE TABLE IF NOT EXISTS generation_history (
+            id SERIAL PRIMARY KEY,
+            user_phone TEXT REFERENCES users(phone) ON DELETE CASCADE,
+            task_id TEXT,
+            timestamp TIMESTAMPTZ DEFAULT NOW(),
+            prompt TEXT,
+            model TEXT,
+            type TEXT,
+            url TEXT,
+            size TEXT,
+            ratio TEXT,
+            duration TEXT,
+            resolution TEXT,
+            success BOOLEAN DEFAULT TRUE
+        );
+        CREATE TABLE IF NOT EXISTS recharge_history (
+            id SERIAL PRIMARY KEY,
+            user_phone TEXT REFERENCES users(phone) ON DELETE CASCADE,
+            timestamp TIMESTAMPTZ DEFAULT NOW(),
+            amount INTEGER,
+            after_credits INTEGER,
+            note TEXT
+        );
+    `);
+
+    // 如果数据库为空且有本地 users.json，自动首次迁移，避免老数据丢失
+    const countRes = await pool.query('SELECT COUNT(*)::int AS cnt FROM users');
+    if (countRes.rows[0].cnt === 0 && fs.existsSync(USERS_FILE)) {
+        try {
+            const raw = JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
+            for (const [key, v] of Object.entries(raw)) {
+                const u = normalizeUser(key, v);
+                await pool.query(
+                    `INSERT INTO users (phone, nickname, password, credits, total_generated, created_at)
+                     VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (phone) DO NOTHING`,
+                    [u.phone, u.nickname, u.password, u.credits, u.totalGenerated, u.createdAt || new Date().toISOString()]
+                );
+                for (const h of u.history) {
+                    const hType = h.type || (String(h.model || '').includes('video') ? 'video' : 'image');
+                    await pool.query(
+                        `INSERT INTO generation_history
+                         (user_phone, task_id, timestamp, prompt, model, type, url, size, ratio, duration, resolution, success)
+                         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+                        [
+                            u.phone,
+                            h.taskId || null,
+                            h.timestamp || new Date().toISOString(),
+                            h.prompt || '',
+                            h.model || '',
+                            hType,
+                            h.url || null,
+                            h.size || null,
+                            h.ratio || null,
+                            h.duration || null,
+                            h.resolution || null,
+                            h.success !== false
+                        ]
+                    );
+                }
+                for (const r of u.rechargeHistory) {
+                    await pool.query(
+                        `INSERT INTO recharge_history (user_phone, timestamp, amount, after_credits, note)
+                         VALUES ($1,$2,$3,$4,$5)`,
+                        [
+                            u.phone,
+                            r.timestamp || new Date().toISOString(),
+                            Number(r.amount ?? 0),
+                            Number(r.afterCredits ?? r.after_credits ?? u.credits),
+                            r.note || ''
+                        ]
+                    );
+                }
+            }
+            console.log('✅ 已自动将 users.json 旧数据迁移到 PostgreSQL');
+        } catch (e) {
+            console.error('自动迁移 users.json 失败:', e.message);
+        }
+    }
+    console.log('✅ PostgreSQL 数据库表初始化完成');
+}
+
+// ===== 统一数据层操作 =====
+async function getAuthUser(req) {
+    const phone = req.headers['x-phone'];
+    const pwd = req.headers['x-password'];
+    if (!phone || !pwd) return null;
+    if (USE_PG) {
+        const { rows } = await pool.query('SELECT * FROM users WHERE phone = $1 AND password = $2', [phone, pwd]);
+        if (!rows[0]) return null;
+        return {
+            ...rows[0],
+            totalGenerated: rows[0].total_generated
+        };
+    } else {
+        const u = jsonUsers[phone];
+        if (!u || u.password !== pwd) return null;
+        return u;
+    }
+}
+
+async function registerUser(nickname, phone, password) {
+    if (USE_PG) {
+        const existing = await pool.query('SELECT phone FROM users WHERE phone = $1', [phone]);
+        if (existing.rows.length > 0) return { error: '该手机号已注册，请直接登录' };
+        await pool.query(
+            'INSERT INTO users (phone, nickname, password, credits, total_generated) VALUES ($1, $2, $3, 0, 0)',
+            [phone, nickname, password]
+        );
+    } else {
+        if (jsonUsers[phone]) return { error: '该手机号已注册，请直接登录' };
+        jsonUsers[phone] = {
+            phone, nickname, password, credits: 0, totalGenerated: 0,
+            history: [], rechargeHistory: [], createdAt: new Date().toISOString()
+        };
+        saveJsonUsers();
+    }
+    return {
+        user: { phone, nickname, password, credits: 0, totalGenerated: 0 }
+    };
+}
+
+async function loginUser(phone, password) {
+    let u = null;
+    if (USE_PG) {
+        const { rows } = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
+        if (rows[0]) {
+            u = {
+                phone: rows[0].phone,
+                nickname: rows[0].nickname,
+                password: rows[0].password,
+                credits: rows[0].credits,
+                totalGenerated: rows[0].total_generated
+            };
+        }
+    } else {
+        const raw = jsonUsers[phone];
+        if (raw) {
+            u = {
+                phone: raw.phone,
+                nickname: raw.nickname,
+                password: raw.password,
+                credits: raw.credits,
+                totalGenerated: raw.totalGenerated
+            };
+        }
+    }
+    if (!u || u.password !== password) return null;
+    return u;
+}
+
+async function getStatsForUser(phone) {
+    if (USE_PG) {
+        const uRes = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
+        if (!uRes.rows[0]) return null;
+        const u = uRes.rows[0];
+        const hist = await pool.query(
+            'SELECT * FROM generation_history WHERE user_phone = $1 ORDER BY timestamp DESC LIMIT 100',
+            [phone]
+        );
+        return {
+            name: u.nickname,
+            phone: u.phone,
+            credits: u.credits,
+            totalGenerated: u.total_generated,
+            history: hist.rows.map(h => ({
+                taskId: h.task_id,
+                timestamp: h.timestamp,
+                prompt: h.prompt,
+                model: h.model,
+                type: h.type,
+                url: h.url,
+                size: h.size,
+                ratio: h.ratio,
+                duration: h.duration,
+                resolution: h.resolution,
+                success: h.success
+            }))
+        };
+    } else {
+        const u = jsonUsers[phone];
+        if (!u) return null;
+        return {
+            name: u.nickname,
+            phone: u.phone,
+            credits: u.credits,
+            totalGenerated: u.totalGenerated || 0,
+            history: u.history || []
+        };
+    }
+}
+
+async function deductCredits(phone, cost) {
+    if (USE_PG) {
+        const res = await pool.query(
+            'UPDATE users SET credits = credits - $1 WHERE phone = $2 AND credits >= $1 RETURNING credits',
+            [cost, phone]
+        );
+        if (res.rowCount === 0) return null;
+        return res.rows[0].credits;
+    } else {
+        const u = jsonUsers[phone];
+        if (!u || u.credits < cost) return null;
+        u.credits -= cost;
+        saveJsonUsers();
+        return u.credits;
+    }
+}
+
+async function refundCredits(phone, amount) {
+    if (amount <= 0) return;
+    if (USE_PG) {
+        await pool.query('UPDATE users SET credits = credits + $1 WHERE phone = $2', [amount, phone]);
+    } else {
+        const u = jsonUsers[phone];
+        if (u) {
+            u.credits += amount;
+            saveJsonUsers();
+        }
+    }
+}
+
+async function recordHistory(phone, data) {
+    if (USE_PG) {
+        if (data.taskId) {
+            const exists = await pool.query(
+                'SELECT id FROM generation_history WHERE task_id = $1 AND user_phone = $2',
+                [data.taskId, phone]
+            );
+            if (exists.rows.length > 0) return;
+        }
+        await pool.query(
+            `INSERT INTO generation_history
+             (user_phone, task_id, prompt, model, type, url, size, ratio, duration, resolution)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+            [
+                phone,
+                data.taskId || null,
+                data.prompt?.substring(0, 100) || '',
+                data.model,
+                data.type,
+                data.url,
+                data.size || null,
+                data.ratio || null,
+                data.duration || null,
+                data.resolution || null
+            ]
+        );
+        await pool.query('UPDATE users SET total_generated = total_generated + 1 WHERE phone = $1', [phone]);
+    } else {
+        const u = jsonUsers[phone];
+        if (!u) return;
+        if (data.taskId && (u.history || []).some(h => h.taskId === data.taskId)) return;
+        u.totalGenerated = (u.totalGenerated || 0) + 1;
+        u.history = u.history || [];
+        u.history.unshift({
+            taskId: data.taskId || undefined,
+            timestamp: new Date().toISOString(),
+            prompt: data.prompt?.substring(0, 100) || '',
+            model: data.model,
+            type: data.type,
+            url: data.url,
+            size: data.size || null,
+            ratio: data.ratio || null,
+            duration: data.duration || null,
+            resolution: data.resolution || null,
+            success: true
+        });
+        if (u.history.length > 100) u.history = u.history.slice(0, 100);
+        saveJsonUsers();
+    }
+}
+
+async function adminListUsers() {
+    if (USE_PG) {
+        const usersRes = await pool.query('SELECT * FROM users ORDER BY created_at DESC');
+        const list = [];
+        for (const u of usersRes.rows) {
+            const hist = await pool.query(
+                'SELECT * FROM generation_history WHERE user_phone = $1 ORDER BY timestamp DESC LIMIT 50',
+                [u.phone]
+            );
+            const rech = await pool.query(
+                'SELECT * FROM recharge_history WHERE user_phone = $1 ORDER BY timestamp DESC LIMIT 50',
+                [u.phone]
+            );
+            list.push({
+                phone: u.phone,
+                nickname: u.nickname,
+                password: u.password,
+                credits: u.credits,
+                totalGenerated: u.total_generated,
+                createdAt: u.created_at,
+                history: hist.rows.map(h => ({
+                    taskId: h.task_id,
+                    timestamp: h.timestamp,
+                    prompt: h.prompt,
+                    model: h.model,
+                    type: h.type,
+                    url: h.url,
+                    size: h.size,
+                    ratio: h.ratio,
+                    duration: h.duration,
+                    resolution: h.resolution,
+                    success: h.success
+                })),
+                rechargeHistory: rech.rows.map(r => ({
+                    timestamp: r.timestamp,
+                    amount: r.amount,
+                    afterCredits: r.after_credits,
+                    after_credits: r.after_credits,
+                    note: r.note
+                }))
+            });
+        }
+        return list;
+    } else {
+        return Object.values(jsonUsers)
+            .map(u => ({
+                phone: u.phone,
+                nickname: u.nickname,
+                password: u.password,
+                credits: u.credits,
+                totalGenerated: u.totalGenerated || 0,
+                createdAt: u.createdAt || null,
+                history: u.history || [],
+                rechargeHistory: (u.rechargeHistory || []).map(r => ({
+                    timestamp: r.timestamp,
+                    amount: r.amount,
+                    afterCredits: r.afterCredits ?? r.after_credits,
+                    after_credits: r.afterCredits ?? r.after_credits,
+                    note: r.note
+                }))
+            }))
+            .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    }
+}
+
+// ===== 计算逻辑 =====
+function calculateImageCost(model, size) {
+    return IMAGE_PRICING[model]?.[size] || 2;
+}
+function calculateVideoCost(model, duration, resolution) {
+    return Math.round((VIDEO_PRICING[model]?.base || 10) * (RES_MULTIPLIER[resolution] || 1) * duration);
+}
+const SIZE_TO_PIXEL = { '1K': '1024x1024', '2K': '2048x2048', '4K': '2880x2880' };
+
+function enforceResolutionPrompt(prompt, targetSize) {
+    let cleaned = prompt
+        .replace(/\b(1k|2k|4k|8k)\b/gi, '')
+        .replace(/(1K|2K|4K|8K)分辨率/gi, '')
+        .trim();
+    return `${cleaned}\n\n[System Strict Constraint: Output resolution must be exactly ${targetSize}.]`;
+}
+
+// ===== 中间件 =====
+app.use(cors());
+app.use(express.json({ limit: '50mb' }));
+app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
+
+const storage = multer.memoryStorage();
+const upload = multer({ storage, limits: { fileSize: 50 * 1024 * 1024 } });
+
+function verifyAdmin(req, res, next) { next(); } // 管理后台免密
+
+// ===== 用户接口 =====
+app.post('/api/register', async (req, res) => {
+    try {
+        const { nickname, phone, password } = req.body;
+        if (!nickname?.trim() || !phone?.trim() || !password || password.length < 4) {
+            return res.status(400).json({ success: false, error: '请填写完整信息，密码至少4位' });
+        }
+        const cleanPhone = phone.trim();
+        const result = await registerUser(nickname.trim(), cleanPhone, password);
+        if (result.error) return res.status(400).json({ success: false, error: result.error });
+        res.json({ success: true, user: result.user });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+app.post('/api/login', async (req, res) => {
+    try {
+        const { phone, password } = req.body;
+        const user = await loginUser((phone || '').trim(), password);
+        if (!user) return res.status(401).json({ success: false, error: '手机号或密码错误' });
+        res.json({ success: true, user });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+app.get('/api/me', async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: '未登录' });
+        res.json({
+            success: true,
+            user: {
+                phone: user.phone,
+                nickname: user.nickname,
+                password: user.password,
+                credits: user.credits,
+                totalGenerated: user.totalGenerated ?? user.total_generated ?? 0
+            }
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+app.get('/api/stats', async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: '请先登录' });
+        const stats = await getStatsForUser(user.phone);
+        res.json({ success: true, ...stats });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// ===== 生成与轮询 =====
+app.post('/api/generate', upload.fields([{ name: 'images', maxCount: 3 }, { name: 'firstFrame', maxCount: 1 }]), async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: '请先注册/登录账号' });
+
+        const { type, prompt, model, size: rawSize, ratio, duration, resolution, quality, outputFormat, count = 1 } = req.body;
+        if (!prompt) return res.status(400).json({ success: false, error: '请输入提示词' });
+
+        const drawCount = parseInt(count) || 1;
+        let size = rawSize || '1K';
+        if (type === 'image' && model === 'gpt-image-2.6') size = '1K';
+
+        if (type === 'video' && model === 'agnes-video-2.5' && parseInt(duration) > 12) {
+            return res.status(400).json({ success: false, error: 'Agnes Video 2.5 最大支持 12 秒' });
+        }
+
+        const singleCost = type === 'image'
+            ? calculateImageCost(model, size)
+            : calculateVideoCost(model, parseInt(duration), resolution);
+        const totalCost = singleCost * drawCount;
+
+        const afterCredits = await deductCredits(user.phone, totalCost);
+        if (afterCredits === null) {
+            return res.status(402).json({ success: false, error: `积分不足，需要 ${totalCost} 积分，请充值` });
+        }
+
+        let taskIds = [];
+        try {
+            for (let i = 0; i < drawCount; i++) {
+                const grsaiBody = {
+                    model,
+                    prompt: type === 'image' ? enforceResolutionPrompt(prompt, size) : prompt,
+                    replyType: 'async'
+                };
+
+                if (type === 'image') {
+                    if (req.files?.['images']) {
+                        grsaiBody.images = req.files['images'].map(f => `data:${f.mimetype};base64,${f.buffer.toString('base64')}`);
+                    }
+                    if (model === 'gpt-image-2.6') {
+                        grsaiBody.aspectRatio = '1024x1024';
+                        if (quality) grsaiBody.quality = quality;
+                        if (outputFormat) grsaiBody.outputFormat = outputFormat;
+                    } else if (model === 'gpt-image-2.6-flare') {
+                        grsaiBody.aspectRatio = SIZE_TO_PIXEL[size] || '1024x1024';
+                        if (quality) grsaiBody.quality = quality;
+                        if (outputFormat) grsaiBody.outputFormat = outputFormat;
+                    } else {
+                        grsaiBody.aspectRatio = '1:1';
+                        grsaiBody.imageSize = size;
+                    }
+                } else {
+                    grsaiBody.aspectRatio = ratio || '16:9';
+                    grsaiBody.resolution = resolution;
+                    grsaiBody.duration = parseInt(duration);
+                    if (req.files?.['firstFrame']?.[0]) {
+                        grsaiBody.firstFrame = `data:${req.files['firstFrame'][0].mimetype};base64,${req.files['firstFrame'][0].buffer.toString('base64')}`;
+                    }
+                }
+
+                console.log(`[提交任务 ${i + 1}/${drawCount}] 用户: ${user.phone}, 模型: ${model}, 分辨率: ${size}, 单次扣除: ${singleCost}`);
+
+                const response = await fetch(`${GRSAI_BASE_URL}/v1/api/generate`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${GRSAI_API_KEY}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(grsaiBody)
+                });
+
+                const data = await response.json();
+                if (!response.ok || data.status === 'failed') {
+                    throw new Error(data.error || data.msg || '提交任务失败');
+                }
+                taskIds.push(data.id);
+            }
+
+            const currentCredits = await (async () => {
+                if (USE_PG) {
+                    const r = await pool.query('SELECT credits FROM users WHERE phone = $1', [user.phone]);
+                    return r.rows[0]?.credits ?? afterCredits;
+                }
+                return jsonUsers[user.phone]?.credits ?? afterCredits;
+            })();
+
+            res.json({ success: true, taskIds, credits: currentCredits, cost: totalCost, type });
+        } catch (error) {
+            const refund = totalCost - (taskIds.length * singleCost);
+            await refundCredits(user.phone, refund);
+            throw new Error(`提交途中失败: ${error.message} (已退还未提交部分积分)`);
+        }
+    } catch (e) {
+        console.error('生成错误:', e.message);
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+app.get('/api/result', async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ error: '请先登录' });
+
+        const { taskId, type, prompt, model, size, ratio, duration, resolution } = req.query;
+        if (!taskId) return res.status(400).json({ error: '缺少 taskId' });
+
+        const response = await fetch(`${GRSAI_BASE_URL}/v1/api/result?id=${taskId}`, {
+            headers: { 'Authorization': `Bearer ${GRSAI_API_KEY}` }
+        });
+        const data = await response.json();
+
+        if (data.status === 'succeeded') {
+            const url = data.results?.[0]?.url;
+            await recordHistory(user.phone, {
+                taskId, prompt, model, type, url, size, ratio, duration, resolution
+            });
+            return res.json({ status: 'succeeded', url });
+        } else if (data.status === 'failed' || data.status === 'violation') {
+            return res.json({ status: 'failed', error: data.error || '生成失败/违规' });
+        } else {
+            return res.json({ status: 'running', progress: data.progress || 0 });
+        }
+    } catch (e) {
+        res.status(500).json({ status: 'failed', error: e.message });
+    }
+});
+
+// ===== 管理后台接口（免密） =====
+app.get('/api/admin/users', verifyAdmin, async (req, res) => {
+    try {
+        const list = await adminListUsers();
+        res.json({ success: true, users: list });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+app.post('/api/admin/user/update', verifyAdmin, async (req, res) => {
+    try {
+        const { phone, nickname, password, credits } = req.body;
+        if (USE_PG) {
+            const updates = [];
+            const values = [];
+            let idx = 1;
+            if (nickname?.trim()) { updates.push(`nickname = $${idx++}`); values.push(nickname.trim()); }
+            if (password?.trim()) { updates.push(`password = $${idx++}`); values.push(password.trim()); }
+            if (credits !== undefined && !isNaN(Number(credits))) { updates.push(`credits = $${idx++}`); values.push(Number(credits)); }
+            if (updates.length === 0) return res.json({ success: true });
+            values.push(phone);
+            const result = await pool.query(`UPDATE users SET ${updates.join(', ')} WHERE phone = $${idx}`, values);
+            if (result.rowCount === 0) return res.status(404).json({ success: false, error: '用户不存在' });
+        } else {
+            const u = jsonUsers[phone];
+            if (!u) return res.status(404).json({ success: false, error: '用户不存在' });
+            if (nickname?.trim()) u.nickname = nickname.trim();
+            if (password?.trim()) u.password = password.trim();
+            if (credits !== undefined && !isNaN(Number(credits))) u.credits = Number(credits);
+            saveJsonUsers();
+        }
+        res.json({ success: true });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+app.post('/api/admin/user/recharge', verifyAdmin, async (req, res) => {
+    try {
+        const { phone, amount, note } = req.body;
+        const delta = Number(amount);
+        if (isNaN(delta) || delta === 0) {
+            return res.status(400).json({ success: false, error: '请输入有效积分变动值' });
+        }
+        const finalNote = note || (delta > 0 ? '管理员充值' : '管理员扣减');
+
+        if (USE_PG) {
+            const userRes = await pool.query(
+                'UPDATE users SET credits = credits + $1 WHERE phone = $2 RETURNING credits',
+                [delta, phone]
+            );
+            if (userRes.rowCount === 0) return res.status(404).json({ success: false, error: '用户不存在' });
+            await pool.query(
+                'INSERT INTO recharge_history (user_phone, amount, after_credits, note) VALUES ($1, $2, $3, $4)',
+                [phone, delta, userRes.rows[0].credits, finalNote]
+            );
+            return res.json({ success: true, credits: userRes.rows[0].credits });
+        } else {
+            const u = jsonUsers[phone];
+            if (!u) return res.status(404).json({ success: false, error: '用户不存在' });
+            u.credits += delta;
+            u.rechargeHistory = u.rechargeHistory || [];
+            u.rechargeHistory.unshift({
+                timestamp: new Date().toISOString(),
+                amount: delta,
+                afterCredits: u.credits,
+                note: finalNote
+            });
+            if (u.rechargeHistory.length > 50) u.rechargeHistory = u.rechargeHistory.slice(0, 50);
+            saveJsonUsers();
+            return res.json({ success: true, credits: u.credits });
+        }
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+app.delete('/api/admin/user/:phone', verifyAdmin, async (req, res) => {
+    try {
+        const { phone } = req.params;
+        if (USE_PG) {
+            const result = await pool.query('DELETE FROM users WHERE phone = $1', [phone]);
+            if (result.rowCount === 0) return res.status(404).json({ success: false, error: '用户不存在' });
+        } else {
+            if (!jsonUsers[phone]) return res.status(404).json({ success: false, error: '用户不存在' });
+            delete jsonUsers[phone];
+            saveJsonUsers();
+        }
+        res.json({ success: true });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// ===== 启动 =====
+async function start() {
+    if (USE_PG) {
+        try {
+            await initDB();
+        } catch (e) {
+            console.error('❌ PostgreSQL 初始化失败:', e.message);
+        }
+    } else {
+        loadJsonUsers();
+        console.log('ℹ️ 未检测到 DATABASE_URL，当前使用本地 users.json 文件模式');
+    }
+
+    app.listen(PORT, '0.0.0.0', () => {
+        console.log(`\n🚀 ===== 天才新星 后端服务已启动 =====`);
+        console.log(`📡 主页地址: http://localhost:${PORT}`);
+        console.log(`🛠️ 管理后台: http://localhost:${PORT}/admin.html`);
+        console.log(`🗄️ 数据模式: ${USE_PG ? 'PostgreSQL (DATABASE_URL)' : '本地 users.json'}`);
+        console.log(`================================\n`);
+    });
+}
+
+start();

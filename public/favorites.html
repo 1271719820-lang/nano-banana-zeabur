@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天才新星 - 收藏库</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', Roboto, sans-serif; background: #fcfcfc; color: #333; padding: 40px; }
+        .header { max-width: 1200px; margin: 0 auto 30px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 1.5rem; }
+        .back-btn { color: #1a73e8; text-decoration: none; font-size: 0.9rem; }
+        .grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+        .empty { grid-column: 1/-1; text-align: center; color: #999; padding: 60px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>收藏库</h1>
+        <a href="/" class="back-btn">← 返回主站</a>
+    </div>
+    <div class="grid" id="favoriteGrid">
+        <div class="empty">暂无收藏的内容</div>
+    </div>
+</body>
+</html>

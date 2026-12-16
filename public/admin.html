@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天才新星 - 管理后台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', Roboto, sans-serif; background: #f4f6f9; color: #333; min-height: 100vh; }
+
+        /* 主面板 */
+        .admin-wrap { max-width: 1300px; margin: 0 auto; padding: 30px 24px; }
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;}
+        .admin-header h1 { font-size: 1.5rem; color: #1e293b; }
+        .admin-header-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+        .btn { padding: 8px 16px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-size: 0.9rem; text-decoration: none; color: #333; transition: all 0.2s; }
+        .btn:hover { background: #f1f5f9; }
+        .btn-primary { background: #1a73e8; color: #fff; border: none; }
+        .btn-primary:hover { background: #1557b0; }
+        .btn-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+        .btn-danger:hover { background: #fecaca; }
+
+        /* 统计卡片 */
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: #fff; padding: 20px; border-radius: 10px; border: 1px solid #e2e8f0; }
+        .stat-card .label { font-size: 0.85rem; color: #64748b; margin-bottom: 8px; }
+        .stat-card .value { font-size: 1.8rem; font-weight: bold; color: #1e293b; }
+
+        /* 搜索栏 */
+        .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; flex-wrap: wrap;}
+        .search-input { padding: 9px 14px; border: 1px solid #cbd5e1; border-radius: 6px; width: 300px; max-width: 100%; font-size: 0.9rem; }
+
+        /* 表格 */
+        .table-card { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid #f1f5f9; }
+        th { background: #f8fafc; color: #475569; font-weight: 600; }
+        tr:hover td { background: #f8fafc; }
+        .credits-num { font-weight: bold; color: #1a73e8; }
+        .action-group { display: flex; gap: 6px; flex-wrap: wrap; }
+        .btn-sm { padding: 5px 10px; font-size: 0.8rem; border-radius: 4px; }
+
+        /* 弹窗 */
+        .modal-mask { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-card { background: #fff; width: 460px; max-width: 92%; border-radius: 10px; padding: 24px; max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.15);}
+        .modal-card h3 { margin-bottom: 16px; }
+        .field { margin-bottom: 14px; }
+        .field label { display: block; font-size: 0.85rem; color: #64748b; margin-bottom: 6px; }
+        .field input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+        /* 历史记录列表 */
+        .hist-item { border-bottom: 1px solid #eaeaea; padding: 10px 0; font-size: 0.85rem; }
+        .hist-item:last-child { border-bottom: none; }
+        .hist-time { color: #94a3b8; font-size: 0.78rem; }
+    </style>
+</head>
+<body>
+    <div class="admin-wrap" id="adminWrap">
+        <div class="admin-header">
+            <h1>👥 用户与积分管理中心</h1>
+            <div class="admin-header-actions">
+                <button class="btn" onclick="loadUsers()">🔄 刷新数据</button>
+                <a href="/" class="btn btn-primary" target="_blank">前往生图主页</a>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card"><div class="label">注册用户总数</div><div class="value" id="statUsers">0</div></div>
+            <div class="stat-card"><div class="label">用户积分总和</div><div class="value" id="statCredits">0</div></div>
+            <div class="stat-card"><div class="label">累计生成次数</div><div class="value" id="statGenerated">0</div></div>
+        </div>
+
+        <div class="toolbar">
+            <input type="text" class="search-input" id="searchInput" placeholder="搜索昵称或手机号..." oninput="renderUserTable()">
+        </div>
+
+        <div class="table-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>用户昵称</th>
+                        <th>手机号码</th>
+                        <th>登录密码</th>
+                        <th>当前积分</th>
+                        <th>生成次数</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="userTableBody">
+                    <tr><td colspan="6" style="text-align:center;padding:30px;color:#999;">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 充值弹窗 -->
+    <div class="modal-mask" id="rechargeModal">
+        <div class="modal-card">
+            <h3>💰 积分充值 / 扣减</h3>
+            <div class="field">
+                <label>目标用户</label>
+                <input type="text" id="rechargeTarget" disabled>
+            </div>
+            <div class="field">
+                <label>变动积分（正数为充值，负数为扣减）</label>
+                <input type="number" id="rechargeAmount" placeholder="例如：500 或 -100">
+            </div>
+            <div class="field">
+                <label>备注说明</label>
+                <input type="text" id="rechargeNote" placeholder="例如：微信转账充值 / 活动赠送">
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal('rechargeModal')">取消</button>
+                <button class="btn btn-primary" onclick="confirmRecharge()">确认执行</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑用户弹窗 -->
+    <div class="modal-mask" id="editModal">
+        <div class="modal-card">
+            <h3>✏️ 编辑用户信息</h3>
+            <div class="field">
+                <label>手机号（唯一标识）</label>
+                <input type="text" id="editPhone" disabled>
+            </div>
+            <div class="field">
+                <label>用户昵称</label>
+                <input type="text" id="editNickname">
+            </div>
+            <div class="field">
+                <label>登录密码</label>
+                <input type="text" id="editPassword">
+            </div>
+            <div class="field">
+                <label>直接设定积分</label>
+                <input type="number" id="editCredits">
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal('editModal')">取消</button>
+                <button class="btn btn-primary" onclick="confirmEditUser()">保存修改</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 历史记录弹窗 -->
+    <div class="modal-mask" id="historyModal">
+        <div class="modal-card" style="width: 600px;">
+            <h3 id="historyModalTitle">📜 使用记录</h3>
+            <div id="historyModalBody"></div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal('historyModal')">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 免密模式：固定使用默认管理员口令请求后端
+        const ADMIN_PASSWORD = 'xinrui888';
+        let allUsers = [];
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+        }
+
+        async function loadUsers() {
+            try {
+                const res = await fetch('/api/admin/users', {
+                    headers: { 'X-Admin-Password': ADMIN_PASSWORD }
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error || '加载失败');
+                allUsers = data.users || [];
+                updateStats();
+                renderUserTable();
+            } catch (e) {
+                console.error(e);
+                document.getElementById('userTableBody').innerHTML =
+                    `<tr><td colspan="6" style="text-align:center;padding:30px;color:#d93025;">加载用户数据失败：${escapeHtml(e.message)}</td></tr>`;
+            }
+        }
+
+        function updateStats() {
+            const totalCredits = allUsers.reduce((sum, u) => sum + (u.credits || 0), 0);
+            const totalGen = allUsers.reduce((sum, u) => sum + (u.totalGenerated || 0), 0);
+            document.getElementById('statUsers').textContent = allUsers.length;
+            document.getElementById('statCredits').textContent = totalCredits;
+            document.getElementById('statGenerated').textContent = totalGen;
+        }
+
+        function renderUserTable() {
+            const keyword = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+            const tbody = document.getElementById('userTableBody');
+            const filtered = allUsers.filter(u => {
+                if (!keyword) return true;
+                return (u.nickname || '').toLowerCase().includes(keyword) || (u.phone || '').toLowerCase().includes(keyword);
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;color:#999;">暂无匹配用户</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(u => `
+                <tr>
+                    <td><strong>${escapeHtml(u.nickname)}</strong></td>
+                    <td>${escapeHtml(u.phone)}</td>
+                    <td>${escapeHtml(u.password)}</td>
+                    <td class="credits-num">${u.credits}</td>
+                    <td>${u.totalGenerated || 0}</td>
+                    <td>
+                        <div class="action-group">
+                            <button class="btn btn-sm btn-primary" onclick="openRecharge('${escapeHtml(u.phone)}')">充值</button>
+                            <button class="btn btn-sm" onclick="openEdit('${escapeHtml(u.phone)}')">编辑</button>
+                            <button class="btn btn-sm" onclick="openHistory('${escapeHtml(u.phone)}')">记录</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteUser('${escapeHtml(u.phone)}')">删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        let currentRechargePhone = '';
+        function openRecharge(phone) {
+            currentRechargePhone = phone;
+            const u = allUsers.find(x => x.phone === phone);
+            if (!u) return;
+            document.getElementById('rechargeTarget').value = `${u.nickname} (${u.phone}) · 当前 ${u.credits} 积分`;
+            document.getElementById('rechargeAmount').value = '';
+            document.getElementById('rechargeNote').value = '';
+            document.getElementById('rechargeModal').style.display = 'flex';
+        }
+
+        async function confirmRecharge() {
+            const amount = Number(document.getElementById('rechargeAmount').value);
+            const note = document.getElementById('rechargeNote').value.trim();
+            if (!amount || isNaN(amount)) return alert('请输入有效积分数值');
+
+            try {
+                const res = await fetch('/api/admin/user/recharge', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Admin-Password': ADMIN_PASSWORD },
+                    body: JSON.stringify({ phone: currentRechargePhone, amount, note })
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error || '操作失败');
+                closeModal('rechargeModal');
+                loadUsers();
+            } catch (e) {
+                alert(e.message);
+            }
+        }
+
+        let currentEditPhone = '';
+        function openEdit(phone) {
+            currentEditPhone = phone;
+            const u = allUsers.find(x => x.phone === phone);
+            if (!u) return;
+            document.getElementById('editPhone').value = u.phone;
+            document.getElementById('editNickname').value = u.nickname;
+            document.getElementById('editPassword').value = u.password;
+            document.getElementById('editCredits').value = u.credits;
+            document.getElementById('editModal').style.display = 'flex';
+        }
+
+        async function confirmEditUser() {
+            const nickname = document.getElementById('editNickname').value.trim();
+            const password = document.getElementById('editPassword').value.trim();
+            const credits = Number(document.getElementById('editCredits').value);
+
+            try {
+                const res = await fetch('/api/admin/user/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Admin-Password': ADMIN_PASSWORD },
+                    body: JSON.stringify({ phone: currentEditPhone, nickname, password, credits })
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error || '修改失败');
+                closeModal('editModal');
+                loadUsers();
+            } catch (e) {
+                alert(e.message);
+            }
+        }
+
+        async function deleteUser(phone) {
+            if (!confirm(`确定要删除用户 ${phone} 吗？此操作不可恢复。`)) return;
+            try {
+                const res = await fetch(`/api/admin/user/${encodeURIComponent(phone)}`, {
+                    method: 'DELETE',
+                    headers: { 'X-Admin-Password': ADMIN_PASSWORD }
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error || '删除失败');
+                loadUsers();
+            } catch (e) {
+                alert(e.message);
+            }
+        }
+
+        function openHistory(phone) {
+            const u = allUsers.find(x => x.phone === phone);
+            if (!u) return;
+            document.getElementById('historyModalTitle').textContent = `📜 ${u.nickname} (${u.phone}) 积分与生成记录`;
+
+            let html = '';
+            if (u.rechargeHistory && u.rechargeHistory.length > 0) {
+                html += `<h4 style="margin:10px 0 6px;font-size:0.95rem;">💰 充值/扣减记录</h4>`;
+                html += u.rechargeHistory.map(r => `
+                    <div class="hist-item">
+                        <div>${r.amount > 0 ? '+' : ''}${r.amount} 积分 → 余额 ${r.afterCredits}（${escapeHtml(r.note)}）</div>
+                        <div class="hist-time">${new Date(r.timestamp).toLocaleString()}</div>
+                    </div>
+                `).join('');
+            }
+            if (u.history && u.history.length > 0) {
+                html += `<h4 style="margin:16px 0 6px;font-size:0.95rem;">🎨 生成消耗记录</h4>`;
+                html += u.history.map(h => `
+                    <div class="hist-item">
+                        <div><strong>${escapeHtml(h.model || '')}</strong> | ${escapeHtml(h.type || 'image')} | ${escapeHtml(h.prompt || '')}</div>
+                        <div class="hist-time">${new Date(h.timestamp).toLocaleString()}</div>
+                    </div>
+                `).join('');
+            }
+            if (!html) html = '<div style="padding:20px;color:#999;text-align:center;">暂无记录</div>';
+
+            document.getElementById('historyModalBody').innerHTML = html;
+            document.getElementById('historyModal').style.display = 'flex';
+        }
+
+        window.onload = () => {
+            loadUsers();
+        };
+    </script>
+</body>
+</html>
