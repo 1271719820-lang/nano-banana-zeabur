@@ -13,15 +13,20 @@
         .grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
         .empty { grid-column: 1/-1; text-align: center; color: #999; padding: 60px; }
         .card { border: 1px solid #eaeaea; border-radius: 8px; overflow: hidden; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.02); display: flex; flex-direction: column;}
-        .media-container { position: relative; width: 100%; aspect-ratio: 1; background: #f9f9f9; cursor: zoom-in;}
-        .media-container img, .media-container video { width: 100%; height: 100%; object-fit: cover; }
+        
+        .media-container { position: relative; width: 100%; aspect-ratio: 1; background: #111; cursor: pointer; overflow: hidden; display: flex; align-items: center; justify-content: center;}
+        .media-container img, .media-container video { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .play-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.35); color: #fff; font-size: 36px; pointer-events: none; }
+        .type-badge { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.6); color: #fff; font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; }
+
         .card .info { padding: 12px; font-size: 0.8rem; color: #666; flex: 1; display: flex; flex-direction: column; justify-content: space-between;}
         .card .info strong { color: #333; display: block; margin-bottom: 4px; font-size: 0.9rem;}
         .reedit-btn { display: block; width: 100%; margin-top: 12px; padding: 8px; background: #f0f7ff; color: #1a73e8; border: 1px solid #cce5ff; border-radius: 4px; cursor: pointer; text-align: center; font-weight: 500; transition: background 0.2s;}
         .reedit-btn:hover { background: #e0f0ff; }
 
-        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center; cursor: zoom-out;}
-        .modal-img { max-width: 90%; max-height: 90%; object-fit: contain; }
+        /* 放大/播放弹窗 */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: center; cursor: zoom-out;}
+        .modal-media { max-width: 90%; max-height: 85%; object-fit: contain; border-radius: 8px;}
         .modal-close { position: absolute; top: 20px; right: 30px; font-size: 40px; color: white; cursor: pointer; }
     </style>
 </head>
@@ -34,22 +39,56 @@
         <div class="empty">加载中...</div>
     </div>
 
+    <!-- 支持图片和视频的弹窗 -->
     <div class="modal" id="imageModal" onclick="closeModal(event)">
         <span class="modal-close" onclick="closeModal(event)">&times;</span>
-        <img class="modal-img" id="modalImage" src="">
+        <img class="modal-media" id="modalImage" style="display:none;">
+        <video class="modal-media" id="modalVideo" controls autoplay playsinline style="display:none;"></video>
     </div>
 
     <script>
+        const VIDEO_MODELS = ['wan-3.0', 'happywan', 'agnes-video-2.5'];
+
         function getAuthUser() {
             try { return JSON.parse(localStorage.getItem('authUser') || 'null'); } catch(e) { return null; }
         }
 
-        function openModal(src) {
-            document.getElementById('modalImage').src = src;
-            document.getElementById('imageModal').style.display = 'flex';
+        function isVideoRecord(r) {
+            if (r.type === 'video') return true;
+            if (r.url && /\.(mp4|webm|mov)(\?|#|$)/i.test(r.url)) return true;
+            if (r.model && VIDEO_MODELS.includes(r.model)) return true;
+            return false;
         }
+
+        function openModalWithMedia(src, type) {
+            if (!src) return;
+            const modal = document.getElementById('imageModal');
+            const img = document.getElementById('modalImage');
+            const vid = document.getElementById('modalVideo');
+            const isVideo = type === 'video' || /\.(mp4|webm|mov)(\?|#|$)/i.test(src);
+
+            if (isVideo) {
+                img.style.display = 'none';
+                img.src = '';
+                vid.style.display = 'block';
+                vid.src = src;
+                vid.currentTime = 0;
+                vid.play().catch(() => {});
+            } else {
+                vid.pause();
+                vid.style.display = 'none';
+                vid.src = '';
+                img.style.display = 'block';
+                img.src = src;
+            }
+            modal.style.display = 'flex';
+        }
+
         function closeModal(e) {
             if (e && e.target !== e.currentTarget && e.target.className !== 'modal-close') return;
+            const vid = document.getElementById('modalVideo');
+            vid.pause();
+            vid.src = '';
             document.getElementById('imageModal').style.display = 'none';
         }
 
@@ -79,11 +118,19 @@
                     return;
                 }
                 grid.innerHTML = data.history.map(r => {
-                    const safeData = encodeURIComponent(JSON.stringify(r));
+                    const isVid = isVideoRecord(r);
+                    const type = isVid ? 'video' : 'image';
+                    const safeData = encodeURIComponent(JSON.stringify({ ...r, type }));
                     return `
                     <div class="card">
-                        <div class="media-container" ondblclick="openModal('${r.url}')">
-                            ${r.url ? (r.type === 'video' ? `<video src="${r.url}" muted loop></video>` : `<img src="${r.url}" alt="">`) : '<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#999;">无图</div>'}
+                        <div class="media-container" onclick="openModalWithMedia('${r.url}', '${type}')">
+                            ${r.url ? (
+                                isVid
+                                ? `<video src="${r.url}#t=0.1" muted preload="metadata" referrerpolicy="no-referrer"></video>
+                                   <div class="play-overlay">▶</div>
+                                   <div class="type-badge">视频</div>`
+                                : `<img src="${r.url}" referrerpolicy="no-referrer" alt="">`
+                            ) : '<div style="color:#999;">无图/无视频</div>'}
                         </div>
                         <div class="info">
                             <div>
@@ -93,8 +140,8 @@
                             </div>
                             <button class="reedit-btn" onclick="reEdit('${safeData}')">重新编辑</button>
                         </div>
-                    </div>
-                `}).join('');
+                    </div>`;
+                }).join('');
             } catch(e) {
                 console.error(e);
                 grid.innerHTML = '<div class="empty">加载失败，请确认后端是否启动</div>';

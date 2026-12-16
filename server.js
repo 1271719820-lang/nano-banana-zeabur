@@ -24,6 +24,8 @@ const VIDEO_PRICING = {
 };
 const RES_MULTIPLIER = { '480p': 0.5, '720p': 1, '1080p': 2, '2k': 4 };
 
+const VIDEO_MODELS = ['wan-3.0', 'happywan', 'agnes-video-2.5'];
+
 // ===== 数据库模式：有 DATABASE_URL 用 PostgreSQL，否则用本地 users.json =====
 const USE_PG = !!process.env.DATABASE_URL;
 const USERS_FILE = path.join(__dirname, 'users.json');
@@ -114,7 +116,6 @@ async function initDB() {
         );
     `);
 
-    // 如果数据库为空且有本地 users.json，自动首次迁移，避免老数据丢失
     const countRes = await pool.query('SELECT COUNT(*)::int AS cnt FROM users');
     if (countRes.rows[0].cnt === 0 && fs.existsSync(USERS_FILE)) {
         try {
@@ -127,7 +128,8 @@ async function initDB() {
                     [u.phone, u.nickname, u.password, u.credits, u.totalGenerated, u.createdAt || new Date().toISOString()]
                 );
                 for (const h of u.history) {
-                    const hType = h.type || (String(h.model || '').includes('video') ? 'video' : 'image');
+                    const isVid = h.type === 'video' || VIDEO_MODELS.includes(h.model) || /\.(mp4|webm|mov)(\?|$)/i.test(h.url || '');
+                    const hType = h.type || (isVid ? 'video' : 'image');
                     await pool.query(
                         `INSERT INTO generation_history
                          (user_phone, task_id, timestamp, prompt, model, type, url, size, ratio, duration, resolution, success)
@@ -253,19 +255,22 @@ async function getStatsForUser(phone) {
             phone: u.phone,
             credits: u.credits,
             totalGenerated: u.total_generated,
-            history: hist.rows.map(h => ({
-                taskId: h.task_id,
-                timestamp: h.timestamp,
-                prompt: h.prompt,
-                model: h.model,
-                type: h.type,
-                url: h.url,
-                size: h.size,
-                ratio: h.ratio,
-                duration: h.duration,
-                resolution: h.resolution,
-                success: h.success
-            }))
+            history: hist.rows.map(h => {
+                const isVid = h.type === 'video' || VIDEO_MODELS.includes(h.model) || /\.(mp4|webm|mov)(\?|$)/i.test(h.url || '');
+                return {
+                    taskId: h.task_id,
+                    timestamp: h.timestamp,
+                    prompt: h.prompt,
+                    model: h.model,
+                    type: isVid ? 'video' : (h.type || 'image'),
+                    url: h.url,
+                    size: h.size,
+                    ratio: h.ratio,
+                    duration: h.duration,
+                    resolution: h.resolution,
+                    success: h.success
+                };
+            })
         };
     } else {
         const u = jsonUsers[phone];
@@ -275,7 +280,10 @@ async function getStatsForUser(phone) {
             phone: u.phone,
             credits: u.credits,
             totalGenerated: u.totalGenerated || 0,
-            history: u.history || []
+            history: (u.history || []).map(h => {
+                const isVid = h.type === 'video' || VIDEO_MODELS.includes(h.model) || /\.(mp4|webm|mov)(\?|$)/i.test(h.url || '');
+                return { ...h, type: isVid ? 'video' : (h.type || 'image') };
+            })
         };
     }
 }
@@ -381,19 +389,22 @@ async function adminListUsers() {
                 credits: u.credits,
                 totalGenerated: u.total_generated,
                 createdAt: u.created_at,
-                history: hist.rows.map(h => ({
-                    taskId: h.task_id,
-                    timestamp: h.timestamp,
-                    prompt: h.prompt,
-                    model: h.model,
-                    type: h.type,
-                    url: h.url,
-                    size: h.size,
-                    ratio: h.ratio,
-                    duration: h.duration,
-                    resolution: h.resolution,
-                    success: h.success
-                })),
+                history: hist.rows.map(h => {
+                    const isVid = h.type === 'video' || VIDEO_MODELS.includes(h.model) || /\.(mp4|webm|mov)(\?|$)/i.test(h.url || '');
+                    return {
+                        taskId: h.task_id,
+                        timestamp: h.timestamp,
+                        prompt: h.prompt,
+                        model: h.model,
+                        type: isVid ? 'video' : (h.type || 'image'),
+                        url: h.url,
+                        size: h.size,
+                        ratio: h.ratio,
+                        duration: h.duration,
+                        resolution: h.resolution,
+                        success: h.success
+                    };
+                }),
                 rechargeHistory: rech.rows.map(r => ({
                     timestamp: r.timestamp,
                     amount: r.amount,
@@ -453,7 +464,7 @@ app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'adm
 const storage = multer.memoryStorage();
 const upload = multer({ storage, limits: { fileSize: 50 * 1024 * 1024 } });
 
-function verifyAdmin(req, res, next) { next(); } // 管理后台免密
+function verifyAdmin(req, res, next) { next(); }
 
 // ===== 用户接口 =====
 app.post('/api/register', async (req, res) => {
@@ -573,7 +584,7 @@ app.post('/api/generate', upload.fields([{ name: 'images', maxCount: 3 }, { name
                     }
                 }
 
-                console.log(`[提交任务 ${i + 1}/${drawCount}] 用户: ${user.phone}, 模型: ${model}, 分辨率: ${size}, 单次扣除: ${singleCost}`);
+                console.log(`[提交任务 ${i + 1}/${drawCount}] 用户: ${user.phone}, 模型: ${model}, 分辨率: ${type === 'video' ? resolution : size}`);
 
                 const response = await fetch(`${GRSAI_BASE_URL}/v1/api/generate`, {
                     method: 'POST',
@@ -614,10 +625,10 @@ app.post('/api/generate', upload.fields([{ name: 'images', maxCount: 3 }, { name
 app.get('/api/result', async (req, res) => {
     try {
         const user = await getAuthUser(req);
-        if (!user) return res.status(401).json({ error: '请先登录' });
+        if (!user) return res.status(401).json({ status: 'failed', error: '登录已失效，请重新登录' });
 
         const { taskId, type, prompt, model, size, ratio, duration, resolution } = req.query;
-        if (!taskId) return res.status(400).json({ error: '缺少 taskId' });
+        if (!taskId) return res.status(400).json({ status: 'failed', error: '缺少 taskId' });
 
         const response = await fetch(`${GRSAI_BASE_URL}/v1/api/result?id=${taskId}`, {
             headers: { 'Authorization': `Bearer ${GRSAI_API_KEY}` }
@@ -625,22 +636,38 @@ app.get('/api/result', async (req, res) => {
         const data = await response.json();
 
         if (data.status === 'succeeded') {
-            const url = data.results?.[0]?.url;
-            await recordHistory(user.phone, {
-                taskId, prompt, model, type, url, size, ratio, duration, resolution
-            });
-            return res.json({ status: 'succeeded', url });
+            const first = Array.isArray(data.results) ? data.results[0] : data.results;
+            const url = (typeof first === 'string' ? first : first?.url) || data.url || data.video_url || data.image;
+            if (!url) {
+                return res.json({ status: 'failed', error: '上游未返回图片/视频链接' });
+            }
+
+            // 识别是否是视频
+            const isVid = type === 'video' || VIDEO_MODELS.includes(model) || /\.(mp4|webm|mov)(\?|$)/i.test(url);
+            const finalType = isVid ? 'video' : 'image';
+
+            // 写入历史记录失败不影响返回结果给前端
+            try {
+                await recordHistory(user.phone, {
+                    taskId, prompt, model, type: finalType, url, size, ratio, duration, resolution
+                });
+            } catch (histErr) {
+                console.error('写入历史记录失败（不影响结果返回）:', histErr.message);
+            }
+
+            return res.json({ status: 'succeeded', url, type: finalType });
         } else if (data.status === 'failed' || data.status === 'violation') {
             return res.json({ status: 'failed', error: data.error || '生成失败/违规' });
         } else {
             return res.json({ status: 'running', progress: data.progress || 0 });
         }
     } catch (e) {
+        console.error('查询结果失败:', e.message);
         res.status(500).json({ status: 'failed', error: e.message });
     }
 });
 
-// ===== 管理后台接口（免密） =====
+// ===== 管理后台接口 =====
 app.get('/api/admin/users', verifyAdmin, async (req, res) => {
     try {
         const list = await adminListUsers();

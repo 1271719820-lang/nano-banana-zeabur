@@ -81,25 +81,29 @@
 
         /* 结果区 */
         .result-area { margin-top: 20px; display: none; background: #fff; border: 1px solid #eaeaea; border-radius: 8px; padding: 20px; text-align: center;}
-        .result-media-container { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 12px; }
-        .result-media { max-width: 100%; border-radius: 8px; border: 1px solid #ddd; cursor: zoom-in; transition: transform 0.2s; }
-        .result-media.multi { max-width: 48%; }
-        .result-media:hover { transform: scale(1.02); }
-        .result-video { max-width: 100%; border-radius: 8px; border: 1px solid #ddd; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-        .result-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;}
-        .result-actions button { padding: 8px 16px; border-radius: 4px; border: 1px solid #ccc; background: #fff; cursor: pointer; font-size: 0.9rem; }
+        
+        /* 小缩略图结果展示 */
+        .thumb-grid { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin: 12px 0; }
+        .result-thumb { position: relative; width: 110px; height: 110px; border-radius: 8px; border: 1px solid #ddd; overflow: hidden; cursor: pointer; background: #f5f5f5; transition: transform 0.2s, border-color 0.2s; }
+        .result-thumb:hover { transform: scale(1.04); border-color: #1a73e8; }
+        .result-thumb img, .result-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .result-thumb .play-badge { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.35); color: #fff; font-size: 28px; pointer-events: none; }
+        .result-thumb .thumb-tag { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.55); color: #fff; font-size: 0.68rem; padding: 3px 5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .result-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 8px;}
+        .result-actions button { padding: 7px 14px; border-radius: 4px; border: 1px solid #ccc; background: #fff; cursor: pointer; font-size: 0.85rem; }
         .result-actions button:hover { background: #f5f5f5; border-color: #999; }
 
         /* 轮询提示 */
-        .loading-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 0; color: #666; }
+        .loading-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px 0; color: #666; }
         .spinner { border: 3px solid #f3f3f3; border-top: 3px solid #3b71ca; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin-bottom: 16px; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         .progress-bar { width: 80%; height: 6px; background: #eaeaea; border-radius: 3px; margin-top: 10px; overflow: hidden;}
         .progress-inner { height: 100%; background: #3b71ca; width: 0%; transition: width 0.3s;}
 
-        /* 通用弹窗 */
-        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center; cursor: zoom-out;}
-        .modal-img { max-width: 90%; max-height: 90%; object-fit: contain; }
+        /* 通用放大/播放弹窗 */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: center; cursor: zoom-out;}
+        .modal-img { max-width: 90%; max-height: 85%; object-fit: contain; border-radius: 8px;}
         .modal-close { position: absolute; top: 20px; right: 30px; font-size: 40px; color: white; cursor: pointer; }
 
         /* 登录/注册弹窗 */
@@ -207,9 +211,7 @@
     <div class="right-actions">
         <a href="/favorites.html" target="_blank" class="action-btn">收藏库</a>
         <a href="/history.html" target="_blank" class="action-btn" onclick="checkLoginBeforeHistory(event)">历史记录</a>
-        <div id="authArea">
-            <!-- 由 JS 动态渲染 -->
-        </div>
+        <div id="authArea"></div>
     </div>
 
     <!-- ================= 图像实验室 ================= -->
@@ -259,7 +261,6 @@
                 <div class="size-btn" data-size="2K" onclick="selectImageSize('2K')">2K</div>
                 <div class="size-btn" data-size="4K" onclick="selectImageSize('4K')">4K</div>
             </div>
-            
             <div class="size-options" id="gptQualityOptions" style="margin-top:10px;">
                 <div class="size-btn active" onclick="selectQuality('auto')">Auto</div>
                 <div class="size-btn" onclick="selectQuality('high')">High</div>
@@ -359,44 +360,33 @@
     <!-- ================= 侵权排查室 ================= -->
     <div class="main-content page-section" id="page-infringement-lab">
         <div class="section-title" style="font-size: 1.2rem; font-weight: bold; margin-bottom: 16px;">侵权排查室</div>
-        
         <div style="display: flex; border: 1px solid #cbd5e1; border-radius: 4px; overflow: hidden; margin-bottom: 16px; height: 40px; background: #fff;">
             <input type="text" id="infringeUrlInput" placeholder="输入SKU或图片链接" style="flex: 1; border: none; outline: none; padding: 0 12px; font-size: 14px;">
             <button onclick="submitUrlSearch()" style="background: #f8fafc; border: none; border-left: 1px solid #cbd5e1; padding: 0 20px; cursor: pointer; color: #2563eb; font-weight: 500; font-size: 14px;">上传</button>
         </div>
-
         <div class="infringe-upload-box" id="infringeUploadBox" onclick="document.getElementById('infringeFileInput').click()">
             <div class="upload-icon">+</div>
             <div class="upload-title">点击/拖拽/粘贴图片</div>
-            <div class="upload-desc">
-                支持格式: jpg, jpeg, png, webp<br>
-                分辨率不超过6000*6000
-            </div>
+            <div class="upload-desc">支持格式: jpg, jpeg, png, webp<br>分辨率不超过6000*6000</div>
         </div>
         <input type="file" id="infringeFileInput" accept="image/*" style="display:none" onchange="handleInfringeImageUpload(this.files)">
-        
         <div class="image-preview-list" id="infringePreviewList"></div>
-
         <div class="infringe-toolbar">
-            <div class="btn-group-left">
-                <button class="btn-solid-small" onclick="document.getElementById('infringeFileInput').click()">批量上传</button>
-            </div>
+            <div class="btn-group-left"><button class="btn-solid-small" onclick="document.getElementById('infringeFileInput').click()">批量上传</button></div>
             <div class="btn-group-left">
                 <button class="btn-outline-small" onclick="clearInfringeImages()">删除选区</button>
                 <button class="btn-outline-small" onclick="toggleAnnotation()">框注</button>
             </div>
         </div>
-
         <div class="checkbox-section-title">识别方向</div>
         <div class="checkbox-grid">
-            <label class="custom-checkbox-label"><input type="checkbox" checked id="chk-gallery"> 图案图库</label>
-            <label class="custom-checkbox-label"><input type="checkbox" checked id="chk-logo"> LOGO识别</label>
-            <label class="custom-checkbox-label"><input type="checkbox" checked id="chk-text"> 文本识别</label>
-            <label class="custom-checkbox-label"><input type="checkbox" checked id="chk-theft"> 商品盗图图搜</label>
-            <label class="custom-checkbox-label"><input type="checkbox" checked id="chk-person"> 人物形象图搜</label>
-            <label class="custom-checkbox-label"><input type="checkbox" checked id="chk-multi"> 多模态图搜</label>
+            <label class="custom-checkbox-label"><input type="checkbox" checked> 图案图库</label>
+            <label class="custom-checkbox-label"><input type="checkbox" checked> LOGO识别</label>
+            <label class="custom-checkbox-label"><input type="checkbox" checked> 文本识别</label>
+            <label class="custom-checkbox-label"><input type="checkbox" checked> 商品盗图图搜</label>
+            <label class="custom-checkbox-label"><input type="checkbox" checked> 人物形象图搜</label>
+            <label class="custom-checkbox-label"><input type="checkbox" checked> 多模态图搜</label>
         </div>
-
         <button class="search-btn-full" onclick="startInfringeSearch()">搜索</button>
         <div id="infringeResultArea" style="display: none; margin-top: 30px;"></div>
     </div>
@@ -404,12 +394,10 @@
     <!-- ================= 趋势搜图室 ================= -->
     <div class="main-content page-section" id="page-trend-lab">
         <div class="section-title" style="font-size: 1.2rem; font-weight: bold; margin-bottom: 16px;">趋势搜图室</div>
-
         <div class="trend-tabs">
             <div class="trend-tab active" id="tab-text" onclick="switchTrendTab('text')">文案搜图</div>
             <div class="trend-tab" id="tab-image" onclick="switchTrendTab('image')">图片搜图</div>
         </div>
-
         <div class="trend-search-box" id="trend-text-search">
             <div class="trend-input-group">
                 <input type="text" id="trendKeywordInput" placeholder="输入产品描述、设计关键词或文案，如：极简风台灯" onkeypress="if(event.key==='Enter') searchByText()">
@@ -420,14 +408,12 @@
                 <div class="engine-cards" id="textEngineCards"></div>
             </div>
         </div>
-
         <div class="trend-search-box" id="trend-image-search" style="display: none;">
             <div class="trend-input-group" style="margin-bottom: 16px;">
                 <input type="text" id="trendImageUrlInput" placeholder="粘贴网络图片链接（如淘宝/1688主图链接）" onkeypress="if(event.key==='Enter') searchByUrl()">
                 <button onclick="searchByUrl()">搜图</button>
             </div>
             <div style="text-align: center; color: #999; margin: 8px 0; font-size: 14px;">或</div>
-            
             <div class="image-search-upload" id="trendUploadBox" onclick="document.getElementById('trendFileInput').click()">
                 <div id="trendUploadPlaceholder">
                     <div class="upload-icon" style="margin: 0 auto 12px;">+</div>
@@ -437,9 +423,7 @@
                 <img id="trendPreviewImg" src="" style="display: none;">
             </div>
             <input type="file" id="trendFileInput" accept="image/*" style="display:none" onchange="handleTrendImageUpload(this.files)">
-            
             <button class="search-btn-full" onclick="startImageSearch()" style="margin-top: 16px;">开始以图搜图</button>
-
             <div id="trendImageResult" style="display: none; margin-top: 24px;">
                 <p style="margin-bottom: 16px; color: #666;">图片已就绪，请选择搜索引擎：</p>
                 <div class="engine-cards" id="imageEngineCards"></div>
@@ -447,10 +431,11 @@
         </div>
     </div>
 
-    <!-- 放大预览弹窗 -->
+    <!-- 放大/视频播放弹窗 -->
     <div class="modal" id="imageModal" onclick="closeModal(event)">
         <span class="modal-close" onclick="closeModal(event)">&times;</span>
-        <img class="modal-img" id="modalImage" src="">
+        <img class="modal-img" id="modalImage" src="" style="display:none;">
+        <video class="modal-img" id="modalVideo" controls autoplay playsinline style="display:none;"></video>
     </div>
 
     <!-- 登录/注册弹窗 -->
@@ -461,8 +446,6 @@
                 <div class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">用户登录</div>
                 <div class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">新用户注册</div>
             </div>
-
-            <!-- 登录表单 -->
             <div id="loginForm">
                 <div class="auth-field">
                     <label>手机号码</label>
@@ -475,8 +458,6 @@
                 <button class="auth-submit" onclick="submitLogin()">立即登录</button>
                 <div class="auth-error" id="loginError"></div>
             </div>
-
-            <!-- 注册表单 -->
             <div id="registerForm" style="display:none;">
                 <div class="auth-field">
                     <label>用户昵称</label>
@@ -509,26 +490,19 @@
     </div>
 
     <script>
-        // ===== 认证状态管理 =====
         function getAuthUser() {
             try { return JSON.parse(localStorage.getItem('authUser') || 'null'); } catch(e) { return null; }
         }
-
         function setAuthUser(user) {
             if (user) localStorage.setItem('authUser', JSON.stringify(user));
             else localStorage.removeItem('authUser');
             renderAuthArea();
         }
-
         function getAuthHeaders() {
             const u = getAuthUser();
             if (!u) return {};
-            return {
-                'X-Phone': u.phone,
-                'X-Password': u.password
-            };
+            return { 'X-Phone': u.phone, 'X-Password': u.password };
         }
-
         function renderAuthArea() {
             const area = document.getElementById('authArea');
             const user = getAuthUser();
@@ -540,35 +514,21 @@
                         <span>👤 <strong>${escapeHtml(user.nickname)}</strong></span>
                         <span class="credits-badge">💰 <span id="navCredits">${user.credits}</span> 积分</span>
                         <button class="logout-mini" onclick="logoutUser()">退出</button>
-                    </div>
-                `;
+                    </div>`;
             }
         }
-
         function updateNavCredits(newCredits) {
             const user = getAuthUser();
-            if (user) {
-                user.credits = newCredits;
-                localStorage.setItem('authUser', JSON.stringify(user));
-            }
+            if (user) { user.credits = newCredits; localStorage.setItem('authUser', JSON.stringify(user)); }
             const el = document.getElementById('navCredits');
             if (el) el.textContent = newCredits;
         }
-
-        function logoutUser() {
-            setAuthUser(null);
-            alert('已退出登录');
-        }
-
+        function logoutUser() { setAuthUser(null); alert('已退出登录'); }
         function openAuthModal(tab = 'login') {
             document.getElementById('authModal').style.display = 'flex';
             switchAuthTab(tab);
         }
-
-        function closeAuthModal() {
-            document.getElementById('authModal').style.display = 'none';
-        }
-
+        function closeAuthModal() { document.getElementById('authModal').style.display = 'none'; }
         function switchAuthTab(tab) {
             document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
             document.getElementById('tabRegister').classList.toggle('active', tab === 'register');
@@ -577,21 +537,17 @@
             document.getElementById('loginError').textContent = '';
             document.getElementById('registerError').textContent = '';
         }
-
         async function submitRegister() {
             const nickname = document.getElementById('regNickname').value.trim();
             const phone = document.getElementById('regPhone').value.trim();
             const password = document.getElementById('regPassword').value.trim();
             const errEl = document.getElementById('registerError');
-
             if (!nickname) return errEl.textContent = '请输入用户昵称';
             if (!phone) return errEl.textContent = '请输入手机号码';
             if (!password || password.length < 4) return errEl.textContent = '登录密码至少 4 位';
-
             try {
                 const res = await fetch('/api/register', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ nickname, phone, password })
                 });
                 const data = await res.json();
@@ -599,21 +555,16 @@
                 setAuthUser(data.user);
                 closeAuthModal();
                 alert('注册成功！当前积分为 0，请联系管理员在管理后台充值。');
-            } catch (e) {
-                errEl.textContent = e.message;
-            }
+            } catch (e) { errEl.textContent = e.message; }
         }
-
         async function submitLogin() {
             const phone = document.getElementById('loginPhone').value.trim();
             const password = document.getElementById('loginPassword').value.trim();
             const errEl = document.getElementById('loginError');
             if (!phone || !password) return errEl.textContent = '请输入手机号和密码';
-
             try {
                 const res = await fetch('/api/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ phone, password })
                 });
                 const data = await res.json();
@@ -621,11 +572,8 @@
                 setAuthUser(data.user);
                 closeAuthModal();
                 alert('登录成功！');
-            } catch (e) {
-                errEl.textContent = e.message;
-            }
+            } catch (e) { errEl.textContent = e.message; }
         }
-
         function checkLoginBeforeHistory(e) {
             if (!getAuthUser()) {
                 e.preventDefault();
@@ -633,24 +581,15 @@
                 alert('请先登录后再查看历史记录');
             }
         }
-
         async function refreshAuthFromServer() {
             const user = getAuthUser();
-            if (!user) {
-                renderAuthArea();
-                return;
-            }
+            if (!user) { renderAuthArea(); return; }
             try {
                 const res = await fetch('/api/me', { headers: getAuthHeaders() });
                 const data = await res.json();
-                if (data.success) {
-                    setAuthUser(data.user);
-                } else {
-                    setAuthUser(null);
-                }
-            } catch (e) {
-                renderAuthArea();
-            }
+                if (data.success) setAuthUser(data.user);
+                else setAuthUser(null);
+            } catch (e) { renderAuthArea(); }
         }
 
         // ===== 状态与配置 =====
@@ -659,18 +598,21 @@
         let infringeState = { file: null };
         let trendState = { file: null, imageUrl: '' };
 
+        // 分别保存最新3个结果（视频/图片）
+        let videoResults = [];
+        let imageResults = [];
+        let videoClickCount = 0;
+
         const imageModels = {
             'gpt-image-2.6': { name: 'GPT-Image-2.6', desc: '最新一代，仅支持 1K 高清', type: 'gpt', sizes: ['1K'] },
             'nano-banana-3': { name: 'Nano Banana 3', desc: '支持 1K/2K/4K 与图层透明度', type: 'nano', sizes: ['1K', '2K', '4K'] },
             'gpt-image-2.6-flare': { name: 'GPT-Image-2.6-Flare', desc: '极速出图，支持 1K/2K/4K', type: 'gpt', sizes: ['1K', '2K', '4K'] }
         };
-
         const imagePricing = {
             'gpt-image-2.6': { '1K': 2 },
             'gpt-image-2.6-flare': { '1K': 6, '2K': 12, '4K': 16 },
             'nano-banana-3': { '1K': 4, '2K': 8, '4K': 12 }
         };
-
         const videoModels = {
             'wan-3.0': { name: 'Wan-3.0', desc: '最大 30 秒，支持参考图', maxDuration: 30 },
             'happywan': { name: 'HappyWan', desc: '最大 45 秒，全能模型', maxDuration: 45 },
@@ -694,7 +636,6 @@
             document.getElementById(`tab-${tab}`).classList.add('active');
             document.getElementById(`trend-${tab}-search`).style.display = 'block';
         }
-
         function searchByText() {
             const keyword = document.getElementById('trendKeywordInput').value.trim();
             if (!keyword) return alert('请输入关键词');
@@ -711,11 +652,9 @@
                     <div class="engine-icon">🌐</div>
                     <div class="engine-name">Yandex 图片</div>
                     <div class="engine-desc">相似图反查能力极强</div>
-                </a>
-            `;
+                </a>`;
             resultDiv.style.display = 'block';
         }
-
         function searchByUrl() {
             const url = document.getElementById('trendImageUrlInput').value.trim();
             if (!url) return alert('请输入图片链接');
@@ -726,7 +665,6 @@
             img.src = url;
             img.style.display = 'block';
         }
-
         function handleTrendImageUpload(files) {
             if (!files[0]) return;
             trendState.file = files[0];
@@ -740,14 +678,12 @@
             };
             reader.readAsDataURL(files[0]);
         }
-
         async function startImageSearch() {
             if (!trendState.file && !trendState.imageUrl) return alert('请先上传图片或输入图片链接');
             let finalUrl = trendState.imageUrl;
             let uploadFailed = false;
             const btn = document.querySelector('#trend-image-search .search-btn-full');
             const originalBtnText = btn.textContent;
-
             if (trendState.file && !finalUrl) {
                 btn.disabled = true;
                 btn.textContent = '正在为您解析图片...';
@@ -764,55 +700,35 @@
                     uploadFailed = true;
                 }
             }
-
             btn.disabled = false;
             btn.textContent = originalBtnText;
             const resultDiv = document.getElementById('trendImageResult');
             const cardsDiv = document.getElementById('imageEngineCards');
             let html = '';
-
             if (finalUrl && !uploadFailed) {
                 const encodedUrl = encodeURIComponent(finalUrl);
-                html += `
-                    <a href="https://lens.google.com/uploadbyurl?url=${encodedUrl}" target="_blank" class="engine-card">
-                        <div class="engine-icon">🔍</div>
-                        <div class="engine-name">Google Lens</div>
-                        <div class="engine-desc">识别相似物品并寻找来源</div>
-                    </a>
-                `;
+                html += `<a href="https://lens.google.com/uploadbyurl?url=${encodedUrl}" target="_blank" class="engine-card">
+                    <div class="engine-icon">🔍</div><div class="engine-name">Google Lens</div>
+                    <div class="engine-desc">识别相似物品并寻找来源</div></a>`;
             } else {
-                html += `
-                    <div class="engine-card" style="cursor: not-allowed; opacity: 0.6;">
-                        <div class="engine-icon">🔍</div>
-                        <div class="engine-name">Google Lens</div>
-                        <div class="engine-desc" style="color: #d93025;">图片转存失败，请尝试下方 Yandex 直传</div>
-                    </div>
-                `;
+                html += `<div class="engine-card" style="cursor: not-allowed; opacity: 0.6;">
+                    <div class="engine-icon">🔍</div><div class="engine-name">Google Lens</div>
+                    <div class="engine-desc" style="color: #d93025;">图片转存失败，请尝试下方 Yandex 直传</div></div>`;
             }
-
             if (trendState.imageUrl) {
                 const encodedUrl = encodeURIComponent(trendState.imageUrl);
-                html += `
-                    <a href="https://yandex.com/images/search?rpt=imageview&url=${encodedUrl}" target="_blank" class="engine-card">
-                        <div class="engine-icon">🌐</div>
-                        <div class="engine-name">Yandex 搜图</div>
-                        <div class="engine-desc">精准查找高清原图与盗版图</div>
-                    </a>
-                `;
+                html += `<a href="https://yandex.com/images/search?rpt=imageview&url=${encodedUrl}" target="_blank" class="engine-card">
+                    <div class="engine-icon">🌐</div><div class="engine-name">Yandex 搜图</div>
+                    <div class="engine-desc">精准查找高清原图与盗版图</div></a>`;
             } else if (trendState.file) {
-                html += `
-                    <div class="engine-card" onclick="yandexDirectUpload()" style="cursor: pointer;">
-                        <div class="engine-icon">🌐</div>
-                        <div class="engine-name">Yandex 搜图 (直传)</div>
-                        <div class="engine-desc">推荐，直接上传图片到 Yandex，不依赖图床</div>
-                    </div>
-                `;
+                html += `<div class="engine-card" onclick="yandexDirectUpload()" style="cursor: pointer;">
+                    <div class="engine-icon">🌐</div><div class="engine-name">Yandex 搜图 (直传)</div>
+                    <div class="engine-desc">推荐，直接上传图片到 Yandex，不依赖图床</div></div>`;
             }
             cardsDiv.innerHTML = html;
             resultDiv.style.display = 'block';
             if (trendState.file) window._trendFileForYandex = trendState.file;
         }
-
         function yandexDirectUpload() {
             if (!window._trendFileForYandex) return alert('图片文件丢失，请重新上传');
             const form = document.createElement('form');
@@ -826,516 +742,4 @@
             fileInput.name = 'upfile';
             const dataTransfer = new DataTransfer();
             dataTransfer.items.add(window._trendFileForYandex);
-            fileInput.files = dataTransfer.files;
-            form.appendChild(fileInput);
-            document.body.appendChild(form);
-            form.submit();
-            document.body.removeChild(form);
-        }
-
-        // ===== 我的指令逻辑 =====
-        function addToMyPrompts() {
-            const isImage = document.getElementById('page-image-lab').classList.contains('active');
-            const prompt = isImage ? document.getElementById('imagePromptInput').value.trim() : document.getElementById('videoPromptInput').value.trim();
-            if (!prompt) return alert('请先输入提示词');
-            let myPrompts = JSON.parse(localStorage.getItem('myPrompts') || '[]');
-            if (myPrompts.includes(prompt)) return alert('该指令已存在');
-            myPrompts.unshift(prompt);
-            if (myPrompts.length > 20) myPrompts.pop();
-            localStorage.setItem('myPrompts', JSON.stringify(myPrompts));
-            alert('已添加至我的指令');
-        }
-
-        function showMyPrompts() {
-            const myPrompts = JSON.parse(localStorage.getItem('myPrompts') || '[]');
-            const list = document.getElementById('promptsList');
-            if (myPrompts.length === 0) {
-                list.innerHTML = '<div style="text-align:center;padding:20px;color:#999;font-size:0.85rem;">暂无收藏的指令</div>';
-            } else {
-                list.innerHTML = myPrompts.map((p, i) => `
-                    <div class="prompt-item" onclick="useMyPrompt('${p.replace(/'/g, "\\'")}')">
-                        <div class="prompt-text-item">${escapeHtml(p)}</div>
-                        <div class="delete-btn" onclick="deleteMyPrompt(event, ${i})">删除</div>
-                    </div>
-                `).join('');
-            }
-            document.getElementById('myPromptsModal').style.display = 'block';
-        }
-
-        function closeMyPrompts(e) {
-            if(e && e.target.className !== 'custom-modal-close') return;
-            document.getElementById('myPromptsModal').style.display = 'none';
-        }
-
-        function useMyPrompt(prompt) {
-            const isImage = document.getElementById('page-image-lab').classList.contains('active');
-            if (isImage) document.getElementById('imagePromptInput').value = prompt;
-            else document.getElementById('videoPromptInput').value = prompt;
-            document.getElementById('myPromptsModal').style.display = 'none';
-        }
-
-        function deleteMyPrompt(e, index) {
-            e.stopPropagation();
-            let myPrompts = JSON.parse(localStorage.getItem('myPrompts') || '[]');
-            myPrompts.splice(index, 1);
-            localStorage.setItem('myPrompts', JSON.stringify(myPrompts));
-            showMyPrompts();
-        }
-
-        document.addEventListener('click', function(e) {
-            const modal = document.getElementById('myPromptsModal');
-            if (modal.style.display === 'block' && !modal.contains(e.target) && !e.target.classList.contains('action-link')) {
-                modal.style.display = 'none';
-            }
-        });
-
-        // ===== 粘贴上传支持 =====
-        document.addEventListener('paste', function(e) {
-            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
-            for (let index in items) {
-                const item = items[index];
-                if (item.kind === 'file' && item.type.startsWith('image/')) {
-                    const blob = item.getAsFile();
-                    if (document.getElementById('page-image-lab').classList.contains('active')) {
-                        if (imageState.files.length >= 3) return alert('参考图最多上传3张');
-                        const reader = new FileReader();
-                        reader.onload = (event) => {
-                            imageState.files.push({ data: event.target.result, file: blob });
-                            updateImagePreviews();
-                        };
-                        reader.readAsDataURL(blob);
-                    } else if (document.getElementById('page-video-lab').classList.contains('active')) {
-                        const reader = new FileReader();
-                        reader.onload = (event) => {
-                            videoState.file = blob;
-                            document.getElementById('videoImagePreviewList').innerHTML = `
-                                <div class="preview-item">
-                                    <img src="${event.target.result}" onclick="openModalWithImage('${event.target.result}')">
-                                    <button class="remove-btn" onclick="videoState.file=null;this.parentElement.remove();">✕</button>
-                                </div>`;
-                        };
-                        reader.readAsDataURL(blob);
-                    } else if (document.getElementById('page-infringement-lab').classList.contains('active')) {
-                        const reader = new FileReader();
-                        reader.onload = (event) => {
-                            infringeState.file = blob;
-                            document.getElementById('infringePreviewList').innerHTML = `
-                                <div class="preview-item">
-                                    <img src="${event.target.result}" onclick="openModalWithImage('${event.target.result}')">
-                                    <button class="remove-btn" onclick="infringeState.file=null;this.parentElement.innerHTML='';document.getElementById('infringeUploadBox').style.display='flex';">✕</button>
-                                </div>`;
-                            document.getElementById('infringeUploadBox').style.display = 'none';
-                        };
-                        reader.readAsDataURL(blob);
-                    } else if (document.getElementById('page-trend-lab').classList.contains('active')) {
-                        handleTrendImageUpload([blob]);
-                    }
-                }
-            }
-        });
-
-        // ===== 图像/视频 UI 逻辑 =====
-        function changeImageModel(val) {
-            imageState.model = val;
-            const cfg = imageModels[val];
-            document.getElementById('imageModelDisplayName').textContent = cfg.name;
-            document.getElementById('imageModelDesc').textContent = cfg.desc;
-            
-            if (cfg.type === 'gpt') {
-                document.getElementById('gptQualityOptions').style.display = 'flex';
-                document.getElementById('gptFormatOptions').style.display = 'flex';
-            } else {
-                document.getElementById('gptQualityOptions').style.display = 'none';
-                document.getElementById('gptFormatOptions').style.display = 'none';
-            }
-
-            const allowedSizes = cfg.sizes || ['1K'];
-            document.querySelectorAll('#imageSizeOptions .size-btn').forEach(btn => {
-                const s = btn.dataset.size;
-                if (allowedSizes.includes(s)) {
-                    btn.style.display = 'inline-block';
-                    btn.classList.remove('disabled');
-                } else {
-                    btn.style.display = 'none';
-                }
-            });
-
-            if (!allowedSizes.includes(imageState.size)) {
-                imageState.size = '1K';
-            }
-
-            document.querySelectorAll('#imageSizeOptions .size-btn').forEach(btn => {
-                if (btn.dataset.size === imageState.size) btn.classList.add('active');
-                else btn.classList.remove('active');
-            });
-
-            updateImageCost();
-        }
-
-        function selectImageSize(s) {
-            const allowedSizes = imageModels[imageState.model]?.sizes || ['1K'];
-            if (!allowedSizes.includes(s)) return;
-            imageState.size = s;
-            document.querySelectorAll('#imageSizeOptions .size-btn').forEach(b => {
-                if (b.dataset.size === s) b.classList.add('active');
-                else b.classList.remove('active');
-            });
-            updateImageCost();
-        }
-
-        function selectQuality(q) { imageState.quality = q; document.querySelectorAll('#gptQualityOptions .size-btn').forEach(b => b.classList.remove('active')); event.target.classList.add('active'); }
-        function selectFormat(f) { imageState.format = f; document.querySelectorAll('#gptFormatOptions .size-btn').forEach(b => b.classList.remove('active')); event.target.classList.add('active'); }
-        function selectImageCount(c) { imageState.count = c; document.querySelectorAll('#imageCountOptions .size-btn').forEach(b => b.classList.remove('active')); event.target.classList.add('active'); updateImageCost(); }
-
-        function updateImageCost() {
-            const pricing = imagePricing[imageState.model] || { '1K': 2 };
-            const singleCost = pricing[imageState.size] || 2;
-            let totalCost = singleCost * imageState.count;
-            document.getElementById('imageCostLabel').textContent = `(预估 ${totalCost} 积分)`;
-        }
-
-        function changeVideoModel(val) {
-            videoState.model = val;
-            const cfg = videoModels[val];
-            document.getElementById('videoModelDisplayName').textContent = cfg.name;
-            document.getElementById('videoModelDesc').textContent = cfg.desc;
-            document.querySelectorAll('#videoDurationOptions .size-btn').forEach(btn => {
-                const dur = parseInt(btn.innerText);
-                if (dur > cfg.maxDuration) btn.classList.add('disabled');
-                else btn.classList.remove('disabled');
-            });
-            if (videoState.duration > cfg.maxDuration) selectVideoDuration(cfg.maxDuration, true);
-            const res2kBtn = document.querySelector('#videoResOptions .size-btn[onclick*="2k"]');
-            if (val === 'agnes-video-2.5') { res2kBtn.style.display = 'block'; } 
-            else { res2kBtn.style.display = 'none'; if (videoState.res === '2k') selectVideoRes('1080p', true); }
-            updateVideoCost();
-        }
-        function selectVideoRatio(r) { videoState.ratio = r; document.querySelectorAll('#videoRatioOptions .size-btn').forEach(b => b.classList.remove('active')); event.target.classList.add('active'); }
-        function selectVideoRes(r, silent) { videoState.res = r; document.querySelectorAll('#videoResOptions .size-btn').forEach(b => b.classList.remove('active')); if(!silent) event.target.classList.add('active'); else document.querySelector(`#videoResOptions .size-btn[onclick*="${r}"]`).classList.add('active'); updateVideoCost(); }
-        function selectVideoDuration(d, silent) { videoState.duration = d; document.querySelectorAll('#videoDurationOptions .size-btn').forEach(b => b.classList.remove('active')); if(!silent) event.target.classList.add('active'); else document.querySelector(`#videoDurationOptions .size-btn[onclick*="${d}"]`).classList.add('active'); updateVideoCost(); }
-        function updateVideoCost() {
-            const base = { 'wan-3.0': 2, 'happywan': 3, 'agnes-video-2.5': 1.5 }[videoState.model];
-            const mul = { '480p': 0.5, '720p': 1, '1080p': 2, '2k': 4 }[videoState.res];
-            document.getElementById('videoCostLabel').textContent = `(预估 ${Math.round(base * videoState.duration * mul)} 积分)`;
-        }
-
-        // ===== 文件上传与预览 =====
-        function handleImageUpload(files) {
-            if (imageState.files.length + files.length > 3) return alert('最多 3 张');
-            for (let f of files) {
-                const r = new FileReader();
-                r.onload = e => { imageState.files.push({ data: e.target.result, file: f }); updateImagePreviews(); };
-                r.readAsDataURL(f);
-            }
-        }
-        function updateImagePreviews() {
-            document.getElementById('imagePreviewList').innerHTML = imageState.files.map((img, i) => `
-                <div class="preview-item">
-                    <img src="${img.data}" onclick="openModalWithImage('${img.data}')">
-                    <button class="remove-btn" onclick="imageState.files.splice(${i},1); updateImagePreviews();">✕</button>
-                </div>`).join('');
-        }
-        function handleVideoImageUpload(files) {
-            if (!files[0]) return;
-            const r = new FileReader();
-            r.onload = e => {
-                videoState.file = files[0];
-                document.getElementById('videoImagePreviewList').innerHTML = `
-                    <div class="preview-item">
-                        <img src="${e.target.result}" onclick="openModalWithImage('${e.target.result}')">
-                        <button class="remove-btn" onclick="videoState.file=null;this.parentElement.remove();">✕</button>
-                    </div>`;
-            };
-            r.readAsDataURL(files[0]);
-        }
-
-        // ===== 侵权排查逻辑 =====
-        function handleInfringeImageUpload(files) {
-            if (!files[0]) return;
-            const r = new FileReader();
-            r.onload = e => {
-                infringeState.file = files[0];
-                document.getElementById('infringePreviewList').innerHTML = `
-                    <div class="preview-item">
-                        <img src="${e.target.result}" onclick="openModalWithImage('${e.target.result}')">
-                        <button class="remove-btn" onclick="infringeState.file=null;this.parentElement.innerHTML='';document.getElementById('infringeUploadBox').style.display='flex';">✕</button>
-                    </div>`;
-                document.getElementById('infringeUploadBox').style.display = 'none';
-            };
-            r.readAsDataURL(files[0]);
-        }
-
-        function clearInfringeImages() {
-            infringeState.file = null;
-            document.getElementById('infringePreviewList').innerHTML = '';
-            document.getElementById('infringeUploadBox').style.display = 'flex';
-            document.getElementById('infringeResultArea').style.display = 'none';
-        }
-
-        function submitUrlSearch() {
-            const url = document.getElementById('infringeUrlInput').value.trim();
-            if (!url) return alert('请输入SKU或图片链接');
-            infringeState.file = url;
-            document.getElementById('infringeUploadBox').style.display = 'none';
-            document.getElementById('infringePreviewList').innerHTML = `
-                <div class="preview-item">
-                    <img src="${url}" onerror="this.src='https://picsum.photos/400/400?random=1'" onclick="openModalWithImage('${url}')">
-                    <button class="remove-btn" onclick="clearInfringeImages()">✕</button>
-                </div>`;
-        }
-
-        function toggleAnnotation() {
-            alert('框注功能开发中，可框选图片局部进行比对。');
-        }
-
-        async function startInfringeSearch() {
-            if (!infringeState.file && !document.getElementById('infringeUrlInput').value) {
-                return alert('请先上传图片或输入图片链接');
-            }
-            const resultArea = document.getElementById('infringeResultArea');
-            const searchBtn = document.querySelector('#page-infringement-lab .search-btn-full');
-            searchBtn.disabled = true;
-            searchBtn.textContent = '排查中...';
-            resultArea.style.display = 'block';
-            resultArea.innerHTML = `<div class="loading-state" style="border: 1px solid #eaeaea; border-radius: 8px; padding: 40px; margin-top: 20px;"><div class="spinner"></div><div>正在对接版权图库进行比对...</div></div>`;
-
-            let originalImgSrc = '';
-            if (infringeState.file instanceof File) {
-                originalImgSrc = URL.createObjectURL(infringeState.file);
-            } else {
-                originalImgSrc = infringeState.file || document.getElementById('infringeUrlInput').value;
-            }
-
-            setTimeout(() => {
-                const mockMatchImg = 'https://picsum.photos/400/400?random=999';
-                const similarity = Math.floor(Math.random() * 15) + 85;
-                const isHighRisk = similarity > 90;
-
-                resultArea.innerHTML = `
-                    <div class="section-title" style="font-size: 1.1rem; font-weight: bold; margin-bottom: 16px; border-top: 1px solid #eaeaea; padding-top: 20px;">排查报告</div>
-                    <div class="compare-container">
-                        <div class="compare-item">
-                            <img id="compareOriginalImg" src="${originalImgSrc}" alt="原图">
-                            <span class="compare-label">待排查图片</span>
-                        </div>
-                        <div class="compare-arrow">➜</div>
-                        <div class="compare-item">
-                            <img id="compareMatchImg" src="${mockMatchImg}" alt="疑似侵权图">
-                            <span class="compare-label">疑似侵权图 (相似度 <span id="similarityScore">${similarity}%</span>)</span>
-                        </div>
-                    </div>
-                    <div class="verdict-box ${isHighRisk ? 'risk-high' : 'risk-low'}" id="verdictBox">
-                        <div style="font-weight: bold; font-size: 16px; margin-bottom: 6px;" id="verdictTitle">${isHighRisk ? '⚠️ 高度疑似侵权风险' : '✅ 未发现明显侵权风险'}</div>
-                        <div style="font-size: 13px;" id="verdictDesc">${isHighRisk ? '检测到该图片与已知版权图库中的图片高度相似，请谨慎使用或联系版权方获取授权。' : '在当前比对范围内，未发现高度相似的版权图片。'}</div>
-                    </div>
-                    <button class="btn-outline-small" onclick="location.reload()" style="margin-top: 16px; width: 100%;">重新排查其他图片</button>
-                `;
-                searchBtn.disabled = false;
-                searchBtn.textContent = '搜索';
-            }, 3000);
-        }
-
-        // ===== 生成提交与轮询逻辑 =====
-        async function pollResult(taskIds, type, resultArea, btn, prompt, size, ratio, duration, resolution) {
-            let attempts = 0;
-            const interval = setInterval(async () => {
-                attempts++;
-                try {
-                    const results = await Promise.all(taskIds.map(async (taskId) => {
-                        const params = new URLSearchParams({ taskId, type, prompt, model: type === 'image' ? imageState.model : videoState.model, size, ratio, duration, resolution });
-                        const res = await fetch(`/api/result?${params.toString()}`, { headers: getAuthHeaders() });
-                        return res.json();
-                    }));
-
-                    const allDone = results.every(r => r.status === 'succeeded' || r.status === 'failed');
-                    
-                    if (allDone) {
-                        clearInterval(interval);
-                        const successUrls = results.filter(r => r.status === 'succeeded').map(r => r.url);
-                        const failCount = results.filter(r => r.status === 'failed').length;
-
-                        let html = `<div class="section-title" style="justify-content:center;">✅ 生成完成</div>`;
-                        
-                        if (successUrls.length > 0) {
-                            html += `<div class="result-media-container">`;
-                            successUrls.forEach(url => {
-                                if (type === 'video') {
-                                    html += `<video class="result-video" src="${url}" controls autoplay loop></video>`;
-                                } else {
-                                    html += `<img class="result-media ${successUrls.length > 1 ? 'multi' : ''}" src="${url}" ondblclick="openModalWithImage('${url}')">`;
-                                }
-                            });
-                            html += `</div>`;
-                            
-                            if (type === 'image') {
-                                html += `<div class="result-actions">
-                                            <button onclick="copyResultImage('${successUrls[0]}')">📋 复制第一张</button>
-                                            <button onclick="downloadResult('${successUrls[0]}', '${imageState.format}')">⬇️ 下载原图</button>
-                                         </div>`;
-                            } else if (type === 'video') {
-                                html += `<div class="result-actions">
-                                            <button onclick="window.open('${successUrls[0]}', '_blank')">🔗 打开视频</button>
-                                            <button onclick="downloadResult('${successUrls[0]}', 'mp4')">⬇️ 下载视频</button>
-                                         </div>`;
-                            }
-                        }
-                        if (failCount > 0) {
-                            html += `<p style="color:#d93025;margin-top:12px;font-size:0.9rem;">有 ${failCount} 个任务生成失败/超时</p>`;
-                        }
-                        html += `<p style="font-size:0.8rem; color:#888; margin-top:8px;">提示：${type === 'image' ? '支持双击放大，SVG 格式请点击下载获取源文件。' : '视频支持直接播放，可另存为到本地。'}</p>`;
-                        
-                        resultArea.innerHTML = html;
-                        btn.disabled = false; btn.innerHTML = type === 'image' ? '立即生成图像 ⚡' : '立即生成视频 🎬';
-                        refreshAuthFromServer();
-                    } else {
-                        const progress = Math.max(...results.map(r => r.progress || 0));
-                        const p = progress || Math.min(attempts * 5, 90);
-                        resultArea.innerHTML = `<div class="loading-state"><div class="spinner"></div><div>正在生成中，请耐心等待... (${p}%)</div>
-                            <div class="progress-bar"><div class="progress-inner" style="width:${p}%"></div></div>
-                            <p style="font-size:0.75rem; color:#999; margin-top:8px;">${type === 'image' ? '高精度图片耗时较长，预计需要 3-10 分钟' : '视频渲染耗时较长，可能需要 3-5 分钟'}</p></div>`;
-                    }
-
-                    if (attempts > 300) {
-                        clearInterval(interval);
-                        resultArea.innerHTML = `<div class="section-title" style="color:#d93025;justify-content:center;">❌ 请求超时，部分任务可能仍在后台生成，请稍后去历史记录查看</div>`;
-                        btn.disabled = false; btn.innerHTML = type === 'image' ? '立即生成图像 ⚡' : '立即生成视频 🎬';
-                    }
-                } catch (e) { console.error(e); }
-            }, 3000);
-        }
-
-        async function generateImage() {
-            if (!getAuthUser()) { openAuthModal('register'); return alert('使用功能前请先注册/登录账号'); }
-            const prompt = document.getElementById('imagePromptInput').value.trim();
-            if (!prompt) return alert('请输入提示词');
-            const btn = document.getElementById('imageGenerateBtn');
-            const resultArea = document.getElementById('imageResultArea');
-            btn.disabled = true; btn.innerHTML = '提交任务中...';
-            resultArea.style.display = 'block';
-            resultArea.innerHTML = `<div class="loading-state"><div class="spinner"></div><div>正在提交...</div></div>`;
-            try {
-                const fd = new FormData();
-                fd.append('type', 'image'); fd.append('prompt', prompt); fd.append('model', imageState.model);
-                fd.append('size', imageState.size); fd.append('quality', imageState.quality);
-                fd.append('outputFormat', imageState.format); fd.append('count', imageState.count);
-                imageState.files.forEach(f => fd.append('images', f.file));
-                
-                const res = await fetch('/api/generate', { method: 'POST', headers: getAuthHeaders(), body: fd });
-                const data = await res.json();
-                if (!data.success) throw new Error(data.error);
-                if (typeof data.credits === 'number') updateNavCredits(data.credits);
-                
-                btn.innerHTML = '生成中...';
-                pollResult(data.taskIds, 'image', resultArea, btn, prompt, imageState.size, '1:1', null, null);
-            } catch (e) {
-                alert(e.message); btn.disabled = false; btn.innerHTML = '立即生成图像 ⚡'; resultArea.style.display = 'none';
-            }
-        }
-
-        async function generateVideo() {
-            if (!getAuthUser()) { openAuthModal('register'); return alert('使用功能前请先注册/登录账号'); }
-            const prompt = document.getElementById('videoPromptInput').value.trim();
-            if (!prompt) return alert('请输入提示词');
-            const btn = document.getElementById('videoGenerateBtn');
-            const resultArea = document.getElementById('videoResultArea');
-            btn.disabled = true; btn.innerHTML = '提交任务中...';
-            resultArea.style.display = 'block';
-            resultArea.innerHTML = `<div class="loading-state"><div class="spinner"></div><div>正在提交...</div></div>`;
-            try {
-                const fd = new FormData();
-                fd.append('type', 'video'); fd.append('prompt', prompt); fd.append('model', videoState.model);
-                fd.append('ratio', videoState.ratio); fd.append('resolution', videoState.res); fd.append('duration', videoState.duration);
-                if (videoState.file) fd.append('firstFrame', videoState.file);
-                
-                const res = await fetch('/api/generate', { method: 'POST', headers: getAuthHeaders(), body: fd });
-                const data = await res.json();
-                if (!data.success) throw new Error(data.error);
-                if (typeof data.credits === 'number') updateNavCredits(data.credits);
-                
-                btn.innerHTML = '生成中...';
-                pollResult(data.taskIds, 'video', resultArea, btn, prompt, null, videoState.ratio, videoState.duration, videoState.res);
-            } catch (e) {
-                alert(e.message); btn.disabled = false; btn.innerHTML = '立即生成视频 🎬'; resultArea.style.display = 'none';
-            }
-        }
-
-        // ===== 放大、复制与下载 =====
-        function openModalWithImage(src) { document.getElementById('modalImage').src = src; document.getElementById('imageModal').style.display = 'flex'; }
-        function closeModal(e) { if (e && e.target !== e.currentTarget && e.target.className !== 'modal-close') return; document.getElementById('imageModal').style.display = 'none'; }
-        
-        async function copyResultImage(url) {
-            if (!url) return;
-            try {
-                const res = await fetch(url);
-                const blob = await res.blob();
-                await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
-                alert('✅ 图片已成功复制到剪贴板！');
-            } catch (err) {
-                alert('❌ 复制失败，请尝试右键图片选择“复制图片”，或使用下载按钮。');
-            }
-        }
-
-        async function downloadResult(url, format) {
-            try {
-                const res = await fetch(url);
-                const blob = await res.blob();
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                const ext = format === 'svg' ? 'svg' : (format === 'mp4' ? 'mp4' : (url.includes('.mp4') ? 'mp4' : 'png'));
-                a.download = `tiancai_${Date.now()}.${ext}`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(a.href);
-            } catch (e) {
-                alert('下载失败，请右键另存为。');
-            }
-        }
-
-        // ===== 恢复历史记录重编辑 =====
-        function restoreHistoryData() {
-            const dataStr = localStorage.getItem('reEditData');
-            if (!dataStr) return;
-            try {
-                const data = JSON.parse(dataStr);
-                localStorage.removeItem('reEditData');
-                if (data.type === 'video') {
-                    switchPage('video-lab');
-                    document.getElementById('videoPromptInput').value = data.prompt || '';
-                    if (data.model && videoModels[data.model]) {
-                        document.getElementById('videoModelSelect').value = data.model;
-                        changeVideoModel(data.model);
-                    }
-                    if (data.ratio) selectVideoRatio(data.ratio);
-                    if (data.resolution) selectVideoRes(data.resolution, true);
-                    if (data.duration) selectVideoDuration(parseInt(data.duration), true);
-                } else {
-                    switchPage('image-lab');
-                    document.getElementById('imagePromptInput').value = data.prompt || '';
-                    if (data.model && imageModels[data.model]) {
-                        document.getElementById('imageModelSelect').value = data.model;
-                        changeImageModel(data.model);
-                    }
-                    if (data.size) selectImageSize(data.size);
-                }
-                alert('已为您恢复提示词和参数设定，请重新上传参考图（如有需要）后生成。');
-            } catch (e) {
-                console.error('恢复历史失败', e);
-            }
-        }
-
-        function escapeHtml(str) {
-            if (!str) return '';
-            return String(str).replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
-        }
-
-        window.onload = () => {
-            renderAuthArea();
-            refreshAuthFromServer();
-            changeImageModel('gpt-image-2.6');
-            changeVideoModel('wan-3.0');
-            restoreHistoryData();
-        };
-    </script>
-</body>
-</html>
+            fileInput.files
