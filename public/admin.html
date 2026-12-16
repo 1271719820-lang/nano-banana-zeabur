@@ -3,29 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="robots" content="noindex, nofollow, noarchive">
-    <title>管理后台</title>
+    <title>天才新星 - 管理后台</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', Roboto, sans-serif; background: #f4f6f9; color: #333; min-height: 100vh; }
 
-        .login-mask { position: fixed; inset: 0; background: #f4f6f9; display: flex; justify-content: center; align-items: center; z-index: 9999; }
-        .login-card { background: #fff; padding: 32px; border-radius: 12px; width: 380px; max-width: 92%; box-shadow: 0 8px 30px rgba(0,0,0,0.08); text-align: center; }
-        .login-card h2 { margin-bottom: 18px; color: #1e293b; }
-        .login-card input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 6px; margin-bottom: 14px; font-size: 1rem; }
-        .login-card button { width: 100%; padding: 12px; background: #1a73e8; color: #fff; border: none; border-radius: 6px; font-size: 1rem; cursor: pointer; font-weight: bold; }
-        .login-card button:hover { background: #1557b0; }
-        .login-err { color: #d93025; font-size: 0.85rem; margin-top: 10px; min-height: 18px; }
-
-        .admin-wrap { display: none; max-width: 1300px; margin: 0 auto; padding: 30px 24px; }
+        .admin-wrap { max-width: 1300px; margin: 0 auto; padding: 30px 24px; }
         .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;}
         .admin-header h1 { font-size: 1.5rem; color: #1e293b; }
         .admin-header-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-        .btn { padding: 8px 16px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-size: 0.9rem; text-decoration: none; color: #333; }
+        .btn { padding: 8px 16px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-size: 0.9rem; text-decoration: none; color: #333; transition: all 0.2s; }
         .btn:hover { background: #f1f5f9; }
         .btn-primary { background: #1a73e8; color: #fff; border: none; }
         .btn-primary:hover { background: #1557b0; }
         .btn-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+        .btn-danger:hover { background: #fecaca; }
 
         .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
         .stat-card { background: #fff; padding: 20px; border-radius: 10px; border: 1px solid #e2e8f0; }
@@ -58,25 +50,12 @@
     </style>
 </head>
 <body>
-    <!-- 管理员登录 -->
-    <div class="login-mask" id="loginMask">
-        <div class="login-card">
-            <h2>管理后台</h2>
-            <input type="password" id="adminPwdInput" placeholder="请输入管理员密码"
-                   onkeypress="if(event.key==='Enter') adminLogin()">
-            <button onclick="adminLogin()">进入后台</button>
-            <div class="login-err" id="adminLoginErr"></div>
-        </div>
-    </div>
-
-    <!-- 主面板 -->
     <div class="admin-wrap" id="adminWrap">
         <div class="admin-header">
             <h1>👥 用户与积分管理中心</h1>
             <div class="admin-header-actions">
                 <button class="btn" onclick="loadUsers()">🔄 刷新数据</button>
                 <a href="/" class="btn btn-primary" target="_blank">前往生图主页</a>
-                <button class="btn btn-danger" onclick="adminLogout()">退出管理</button>
             </div>
         </div>
 
@@ -99,13 +78,29 @@
                         <th>登录密码</th>
                         <th>当前积分</th>
                         <th>生成次数</th>
-                        <th>操作</th>
+                        <th>操作（点击需验证管理员信息）</th>
                     </tr>
                 </thead>
                 <tbody id="userTableBody">
-                    <tr><td colspan="6" style="text-align:center;padding:30px;color:#999;">登录后加载...</td></tr>
+                    <tr><td colspan="6" style="text-align:center;padding:30px;color:#999;">加载中...</td></tr>
                 </tbody>
             </table>
+        </div>
+    </div>
+
+    <!-- 管理员信息验证弹窗 -->
+    <div class="modal-mask" id="adminAuthModal" onclick="if(event.target===this) closeModal('adminAuthModal')">
+        <div class="modal-card" style="width: 380px;">
+            <h3>🔐 管理员信息验证</h3>
+            <div class="field">
+                <label id="adminAuthActionLabel">请输入管理员信息</label>
+                <input type="password" id="adminAuthInput" placeholder="请输入管理员信息" onkeypress="if(event.key==='Enter') confirmAdminAuth()">
+            </div>
+            <div id="adminAuthErr" style="color:#d93025;font-size:0.85rem;min-height:18px;"></div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal('adminAuthModal')">取消</button>
+                <button class="btn btn-primary" onclick="confirmAdminAuth()">验证并继续</button>
+            </div>
         </div>
     </div>
 
@@ -161,7 +156,7 @@
 
     <!-- 历史记录弹窗 -->
     <div class="modal-mask" id="historyModal">
-        <div class="modal-card" style="width: 600px;">
+        <div class="modal-card" style="width: 620px;">
             <h3 id="historyModalTitle">📜 使用记录</h3>
             <div id="historyModalBody"></div>
             <div class="modal-actions">
@@ -171,77 +166,29 @@
     </div>
 
     <script>
-        const STORAGE_KEY = 'tc_admin_pwd';
-        let adminPassword = sessionStorage.getItem(STORAGE_KEY) || '';
         let allUsers = [];
+        let pendingAuthCallback = null;
+        let currentAdminPwd = '';
+        let currentRechargePhone = '';
+        let currentEditPhone = '';
 
         function escapeHtml(str) {
             if (!str) return '';
             return String(str).replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
         }
 
-        function authHeaders(extra = {}) {
-            return { ...extra, 'X-Admin-Password': adminPassword };
-        }
-
-        function showLogin() {
-            document.getElementById('loginMask').style.display = 'flex';
-            document.getElementById('adminWrap').style.display = 'none';
-        }
-
-        function showPanel() {
-            document.getElementById('loginMask').style.display = 'none';
-            document.getElementById('adminWrap').style.display = 'block';
-        }
-
-        async function adminLogin() {
-            const pwd = document.getElementById('adminPwdInput').value.trim();
-            const errEl = document.getElementById('adminLoginErr');
-            errEl.textContent = '';
-            if (!pwd) { errEl.textContent = '请输入管理员密码'; return; }
-
-            try {
-                const res = await fetch('/api/admin/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ password: pwd })
-                });
-                const data = await res.json();
-                if (!data.success) throw new Error(data.error || '登录失败');
-                adminPassword = pwd;
-                sessionStorage.setItem(STORAGE_KEY, pwd);
-                showPanel();
-                await loadUsers();
-            } catch (e) {
-                errEl.textContent = e.message;
-            }
-        }
-
-        function adminLogout() {
-            adminPassword = '';
-            sessionStorage.removeItem(STORAGE_KEY);
-            allUsers = [];
-            document.getElementById('adminPwdInput').value = '';
-            showLogin();
-        }
-
         async function loadUsers() {
             try {
-                const res = await fetch('/api/admin/users', {
-                    headers: authHeaders()
-                });
-                if (res.status === 401 || res.status === 503) {
-                    adminLogout();
-                    return;
-                }
+                const res = await fetch('/api/admin/users');
                 const data = await res.json();
                 if (!data.success) throw new Error(data.error || '加载失败');
                 allUsers = data.users || [];
                 updateStats();
                 renderUserTable();
             } catch (e) {
+                console.error(e);
                 document.getElementById('userTableBody').innerHTML =
-                    `<tr><td colspan="6" style="text-align:center;padding:30px;color:#d93025;">加载失败：${escapeHtml(e.message)}</td></tr>`;
+                    `<tr><td colspan="6" style="text-align:center;padding:30px;color:#d93025;">加载用户数据失败：${escapeHtml(e.message)}</td></tr>`;
             }
         }
 
@@ -289,15 +236,49 @@
             document.getElementById(id).style.display = 'none';
         }
 
-        let currentRechargePhone = '';
+        // ===== 管理员信息验证 =====
+        function requireAdminAuth(actionLabel, callback) {
+            pendingAuthCallback = callback;
+            document.getElementById('adminAuthActionLabel').textContent = `执行「${actionLabel}」需要输入管理员信息`;
+            document.getElementById('adminAuthInput').value = '';
+            document.getElementById('adminAuthErr').textContent = '';
+            document.getElementById('adminAuthModal').style.display = 'flex';
+            setTimeout(() => document.getElementById('adminAuthInput').focus(), 50);
+        }
+
+        async function confirmAdminAuth() {
+            const pwd = document.getElementById('adminAuthInput').value.trim();
+            const errEl = document.getElementById('adminAuthErr');
+            if (!pwd) { errEl.textContent = '请输入管理员信息'; return; }
+            try {
+                const res = await fetch('/api/admin/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: pwd })
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error || '管理员信息错误');
+                currentAdminPwd = pwd;
+                const cb = pendingAuthCallback;
+                pendingAuthCallback = null;
+                closeModal('adminAuthModal');
+                if (cb) cb(pwd);
+            } catch (e) {
+                errEl.textContent = e.message;
+            }
+        }
+
+        // ===== 充值 =====
         function openRecharge(phone) {
-            currentRechargePhone = phone;
-            const u = allUsers.find(x => x.phone === phone);
-            if (!u) return;
-            document.getElementById('rechargeTarget').value = `${u.nickname} (${u.phone}) · 当前 ${u.credits} 积分`;
-            document.getElementById('rechargeAmount').value = '';
-            document.getElementById('rechargeNote').value = '';
-            document.getElementById('rechargeModal').style.display = 'flex';
+            requireAdminAuth('积分充值/扣减', (pwd) => {
+                currentRechargePhone = phone;
+                const u = allUsers.find(x => x.phone === phone);
+                if (!u) return;
+                document.getElementById('rechargeTarget').value = `${u.nickname} (${u.phone}) · 当前 ${u.credits} 积分`;
+                document.getElementById('rechargeAmount').value = '';
+                document.getElementById('rechargeNote').value = '';
+                document.getElementById('rechargeModal').style.display = 'flex';
+            });
         }
 
         async function confirmRecharge() {
@@ -308,7 +289,10 @@
             try {
                 const res = await fetch('/api/admin/user/recharge', {
                     method: 'POST',
-                    headers: authHeaders({ 'Content-Type': 'application/json' }),
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Admin-Password': currentAdminPwd
+                    },
                     body: JSON.stringify({ phone: currentRechargePhone, amount, note })
                 });
                 const data = await res.json();
@@ -320,16 +304,18 @@
             }
         }
 
-        let currentEditPhone = '';
+        // ===== 编辑 =====
         function openEdit(phone) {
-            currentEditPhone = phone;
-            const u = allUsers.find(x => x.phone === phone);
-            if (!u) return;
-            document.getElementById('editPhone').value = u.phone;
-            document.getElementById('editNickname').value = u.nickname;
-            document.getElementById('editPassword').value = u.password;
-            document.getElementById('editCredits').value = u.credits;
-            document.getElementById('editModal').style.display = 'flex';
+            requireAdminAuth('编辑用户信息', (pwd) => {
+                currentEditPhone = phone;
+                const u = allUsers.find(x => x.phone === phone);
+                if (!u) return;
+                document.getElementById('editPhone').value = u.phone;
+                document.getElementById('editNickname').value = u.nickname;
+                document.getElementById('editPassword').value = u.password;
+                document.getElementById('editCredits').value = u.credits;
+                document.getElementById('editModal').style.display = 'flex';
+            });
         }
 
         async function confirmEditUser() {
@@ -340,7 +326,10 @@
             try {
                 const res = await fetch('/api/admin/user/update', {
                     method: 'POST',
-                    headers: authHeaders({ 'Content-Type': 'application/json' }),
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Admin-Password': currentAdminPwd
+                    },
                     body: JSON.stringify({ phone: currentEditPhone, nickname, password, credits })
                 });
                 const data = await res.json();
@@ -352,60 +341,68 @@
             }
         }
 
-        async function deleteUser(phone) {
-            if (!confirm(`确定要删除用户 ${phone} 吗？此操作不可恢复。`)) return;
-            try {
-                const res = await fetch(`/api/admin/user/${encodeURIComponent(phone)}`, {
-                    method: 'DELETE',
-                    headers: authHeaders()
-                });
-                const data = await res.json();
-                if (!data.success) throw new Error(data.error || '删除失败');
-                loadUsers();
-            } catch (e) {
-                alert(e.message);
-            }
+        // ===== 删除 =====
+        function deleteUser(phone) {
+            requireAdminAuth('删除用户', async (pwd) => {
+                if (!confirm(`确定要删除用户 ${phone} 吗？此操作不可恢复。`)) return;
+                try {
+                    const res = await fetch(`/api/admin/user/${encodeURIComponent(phone)}`, {
+                        method: 'DELETE',
+                        headers: { 'X-Admin-Password': pwd }
+                    });
+                    const data = await res.json();
+                    if (!data.success) throw new Error(data.error || '删除失败');
+                    loadUsers();
+                } catch (e) {
+                    alert(e.message);
+                }
+            });
         }
 
+        // ===== 查看充值/生成记录（需验证后请求后端详情） =====
         function openHistory(phone) {
-            const u = allUsers.find(x => x.phone === phone);
-            if (!u) return;
-            document.getElementById('historyModalTitle').textContent = `📜 ${u.nickname} (${u.phone}) 积分与生成记录`;
+            requireAdminAuth('查看充值/生成记录', async (pwd) => {
+                try {
+                    const res = await fetch(`/api/admin/user/${encodeURIComponent(phone)}/detail`, {
+                        headers: { 'X-Admin-Password': pwd }
+                    });
+                    const data = await res.json();
+                    if (!data.success) throw new Error(data.error || '获取记录失败');
+                    const u = data.user;
 
-            let html = '';
-            if (u.rechargeHistory && u.rechargeHistory.length > 0) {
-                html += `<h4 style="margin:10px 0 6px;font-size:0.95rem;">💰 充值/扣减记录</h4>`;
-                html += u.rechargeHistory.map(r => {
-                    const after = r.afterCredits ?? r.after_credits ?? '-';
-                    return `
-                    <div class="hist-item">
-                        <div>${r.amount > 0 ? '+' : ''}${r.amount} 积分 → 余额 ${after}（${escapeHtml(r.note)}）</div>
-                        <div class="hist-time">${new Date(r.timestamp).toLocaleString()}</div>
-                    </div>`;
-                }).join('');
-            }
-            if (u.history && u.history.length > 0) {
-                html += `<h4 style="margin:16px 0 6px;font-size:0.95rem;">🎨 生成消耗记录</h4>`;
-                html += u.history.map(h => `
-                    <div class="hist-item">
-                        <div><strong>${escapeHtml(h.model || '')}</strong> | ${escapeHtml(h.type || 'image')} | ${escapeHtml(h.prompt || '')}</div>
-                        <div class="hist-time">${new Date(h.timestamp).toLocaleString()}</div>
-                    </div>
-                `).join('');
-            }
-            if (!html) html = '<div style="padding:20px;color:#999;text-align:center;">暂无记录</div>';
+                    document.getElementById('historyModalTitle').textContent = `📜 ${u.nickname} (${u.phone}) 积分与生成记录`;
 
-            document.getElementById('historyModalBody').innerHTML = html;
-            document.getElementById('historyModal').style.display = 'flex';
+                    let html = '';
+                    if (u.rechargeHistory && u.rechargeHistory.length > 0) {
+                        html += `<h4 style="margin:10px 0 6px;font-size:0.95rem;">💰 充值/扣减记录</h4>`;
+                        html += u.rechargeHistory.map(r => `
+                            <div class="hist-item">
+                                <div>${r.amount > 0 ? '+' : ''}${r.amount} 积分 → 余额 ${r.afterCredits ?? r.after_credits}（${escapeHtml(r.note)}）</div>
+                                <div class="hist-time">${new Date(r.timestamp).toLocaleString()}</div>
+                            </div>
+                        `).join('');
+                    }
+                    if (u.history && u.history.length > 0) {
+                        html += `<h4 style="margin:16px 0 6px;font-size:0.95rem;">🎨 生成消耗记录</h4>`;
+                        html += u.history.map(h => `
+                            <div class="hist-item">
+                                <div><strong>${escapeHtml(h.model || '')}</strong> | ${escapeHtml(h.type || 'image')} | ${escapeHtml(h.prompt || '')}</div>
+                                <div class="hist-time">${new Date(h.timestamp).toLocaleString()}</div>
+                            </div>
+                        `).join('');
+                    }
+                    if (!html) html = '<div style="padding:20px;color:#999;text-align:center;">暂无记录</div>';
+
+                    document.getElementById('historyModalBody').innerHTML = html;
+                    document.getElementById('historyModal').style.display = 'flex';
+                } catch (e) {
+                    alert(e.message);
+                }
+            });
         }
 
         window.onload = () => {
-            if (adminPassword) {
-                showPanel();
-                loadUsers();
-            } else {
-                showLogin();
-            }
+            loadUsers();
         };
     </script>
 </body>

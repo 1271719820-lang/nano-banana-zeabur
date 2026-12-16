@@ -11,6 +11,9 @@ const PORT = process.env.PORT || 3000;
 const GRSAI_BASE_URL = "https://grsai.dakka.com.cn";
 const GRSAI_API_KEY = "sk-a1c7ff1ce99f4e03a5aed5ddb82dce58";
 
+// ===== 管理员信息（操作与查看记录时校验） =====
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "xinrui3035";
+
 // ===== 积分定价 =====
 const IMAGE_PRICING = {
     'gpt-image-2.6': { '1K': 2 },
@@ -369,52 +372,20 @@ async function recordHistory(phone, data) {
     }
 }
 
-async function adminListUsers() {
+// 基础用户列表（不含充值/生成明细）
+async function adminListUsersBasic() {
     if (USE_PG) {
-        const usersRes = await pool.query('SELECT * FROM users ORDER BY created_at DESC');
-        const list = [];
-        for (const u of usersRes.rows) {
-            const hist = await pool.query(
-                'SELECT * FROM generation_history WHERE user_phone = $1 ORDER BY timestamp DESC LIMIT 50',
-                [u.phone]
-            );
-            const rech = await pool.query(
-                'SELECT * FROM recharge_history WHERE user_phone = $1 ORDER BY timestamp DESC LIMIT 50',
-                [u.phone]
-            );
-            list.push({
-                phone: u.phone,
-                nickname: u.nickname,
-                password: u.password,
-                credits: u.credits,
-                totalGenerated: u.total_generated,
-                createdAt: u.created_at,
-                history: hist.rows.map(h => {
-                    const isVid = h.type === 'video' || VIDEO_MODELS.includes(h.model) || /\.(mp4|webm|mov)(\?|$)/i.test(h.url || '');
-                    return {
-                        taskId: h.task_id,
-                        timestamp: h.timestamp,
-                        prompt: h.prompt,
-                        model: h.model,
-                        type: isVid ? 'video' : (h.type || 'image'),
-                        url: h.url,
-                        size: h.size,
-                        ratio: h.ratio,
-                        duration: h.duration,
-                        resolution: h.resolution,
-                        success: h.success
-                    };
-                }),
-                rechargeHistory: rech.rows.map(r => ({
-                    timestamp: r.timestamp,
-                    amount: r.amount,
-                    afterCredits: r.after_credits,
-                    after_credits: r.after_credits,
-                    note: r.note
-                }))
-            });
-        }
-        return list;
+        const usersRes = await pool.query(
+            'SELECT phone, nickname, password, credits, total_generated, created_at FROM users ORDER BY created_at DESC'
+        );
+        return usersRes.rows.map(u => ({
+            phone: u.phone,
+            nickname: u.nickname,
+            password: u.password,
+            credits: u.credits,
+            totalGenerated: u.total_generated,
+            createdAt: u.created_at
+        }));
     } else {
         return Object.values(jsonUsers)
             .map(u => ({
@@ -423,17 +394,79 @@ async function adminListUsers() {
                 password: u.password,
                 credits: u.credits,
                 totalGenerated: u.totalGenerated || 0,
-                createdAt: u.createdAt || null,
-                history: u.history || [],
-                rechargeHistory: (u.rechargeHistory || []).map(r => ({
-                    timestamp: r.timestamp,
-                    amount: r.amount,
-                    afterCredits: r.afterCredits ?? r.after_credits,
-                    after_credits: r.afterCredits ?? r.after_credits,
-                    note: r.note
-                }))
+                createdAt: u.createdAt || null
             }))
             .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    }
+}
+
+// 单个用户详细记录（需管理员验证后调用）
+async function adminGetUserDetail(phone) {
+    if (USE_PG) {
+        const uRes = await pool.query(
+            'SELECT phone, nickname, password, credits, total_generated, created_at FROM users WHERE phone = $1',
+            [phone]
+        );
+        if (!uRes.rows[0]) return null;
+        const u = uRes.rows[0];
+        const hist = await pool.query(
+            'SELECT * FROM generation_history WHERE user_phone = $1 ORDER BY timestamp DESC LIMIT 50',
+            [phone]
+        );
+        const rech = await pool.query(
+            'SELECT * FROM recharge_history WHERE user_phone = $1 ORDER BY timestamp DESC LIMIT 50',
+            [phone]
+        );
+        return {
+            phone: u.phone,
+            nickname: u.nickname,
+            password: u.password,
+            credits: u.credits,
+            totalGenerated: u.total_generated,
+            createdAt: u.created_at,
+            history: hist.rows.map(h => {
+                const isVid = h.type === 'video' || VIDEO_MODELS.includes(h.model) || /\.(mp4|webm|mov)(\?|$)/i.test(h.url || '');
+                return {
+                    taskId: h.task_id,
+                    timestamp: h.timestamp,
+                    prompt: h.prompt,
+                    model: h.model,
+                    type: isVid ? 'video' : (h.type || 'image'),
+                    url: h.url,
+                    size: h.size,
+                    ratio: h.ratio,
+                    duration: h.duration,
+                    resolution: h.resolution,
+                    success: h.success
+                };
+            }),
+            rechargeHistory: rech.rows.map(r => ({
+                timestamp: r.timestamp,
+                amount: r.amount,
+                afterCredits: r.after_credits,
+                after_credits: r.after_credits,
+                note: r.note
+            }))
+        };
+    } else {
+        const u = jsonUsers[phone];
+        if (!u) return null;
+        return {
+            phone: u.phone,
+            nickname: u.nickname,
+            password: u.password,
+            credits: u.credits,
+            totalGenerated: u.totalGenerated || 0,
+            createdAt: u.createdAt || null,
+            history: u.history || [],
+            rechargeHistory: (u.rechargeHistory || []).map(r => ({
+                timestamp: r.timestamp,
+                amount: r.amount,
+                afterCredits: r.afterCredits ?? r.after_credits,
+                after_credits: r.afterCredits ?? r.after_credits,
+                note: r.note
+            }))
+        };
     }
 }
 
@@ -464,7 +497,14 @@ app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'adm
 const storage = multer.memoryStorage();
 const upload = multer({ storage, limits: { fileSize: 50 * 1024 * 1024 } });
 
-function verifyAdmin(req, res, next) { next(); }
+// 管理员操作必须携带正确管理员信息
+function verifyAdmin(req, res, next) {
+    const pwd = req.headers['x-admin-password'];
+    if (pwd !== ADMIN_PASSWORD) {
+        return res.status(401).json({ success: false, error: '管理员信息错误，请重新验证' });
+    }
+    next();
+}
 
 // ===== 用户接口 =====
 app.post('/api/register', async (req, res) => {
@@ -584,7 +624,7 @@ app.post('/api/generate', upload.fields([{ name: 'images', maxCount: 3 }, { name
                     }
                 }
 
-                console.log(`[提交任务 ${i + 1}/${drawCount}] 用户: ${user.phone}, 模型: ${model}, 分辨率: ${type === 'video' ? resolution : size}`);
+                console.log(`[提交任务 ${i + 1}/${drawCount}] 用户: ${user.phone}, 模型: ${model}`);
 
                 const response = await fetch(`${GRSAI_BASE_URL}/v1/api/generate`, {
                     method: 'POST',
@@ -642,11 +682,9 @@ app.get('/api/result', async (req, res) => {
                 return res.json({ status: 'failed', error: '上游未返回图片/视频链接' });
             }
 
-            // 识别是否是视频
             const isVid = type === 'video' || VIDEO_MODELS.includes(model) || /\.(mp4|webm|mov)(\?|$)/i.test(url);
             const finalType = isVid ? 'video' : 'image';
 
-            // 写入历史记录失败不影响返回结果给前端
             try {
                 await recordHistory(user.phone, {
                     taskId, prompt, model, type: finalType, url, size, ratio, duration, resolution
@@ -668,10 +706,30 @@ app.get('/api/result', async (req, res) => {
 });
 
 // ===== 管理后台接口 =====
-app.get('/api/admin/users', verifyAdmin, async (req, res) => {
+app.post('/api/admin/verify', (req, res) => {
+    const { password } = req.body || {};
+    if (password !== ADMIN_PASSWORD) {
+        return res.status(401).json({ success: false, error: '管理员信息错误' });
+    }
+    res.json({ success: true });
+});
+
+// 基础用户列表（页面初始加载用，不含充值/生成明细）
+app.get('/api/admin/users', async (req, res) => {
     try {
-        const list = await adminListUsers();
+        const list = await adminListUsersBasic();
         res.json({ success: true, users: list });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// 查看单个用户充值/生成记录（需要管理员信息）
+app.get('/api/admin/user/:phone/detail', verifyAdmin, async (req, res) => {
+    try {
+        const detail = await adminGetUserDetail(req.params.phone);
+        if (!detail) return res.status(404).json({ success: false, error: '用户不存在' });
+        res.json({ success: true, user: detail });
     } catch (e) {
         res.status(500).json({ success: false, error: e.message });
     }
