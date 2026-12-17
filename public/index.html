@@ -8,7 +8,6 @@
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', Roboto, sans-serif; background: #fcfcfc; color: #333; display: flex; min-height: 100vh; }
 
-        /* 左侧导航 */
         .sidebar-left { width: 240px; border-right: 1px solid #eaeaea; padding: 30px 20px; display: flex; flex-direction: column; background: #fff; position: fixed; height: 100vh; left: 0; top: 0; z-index: 10; }
         .logo-container { display: flex; align-items: center; gap: 8px; margin-bottom: 40px; padding-left: 10px; }
         .logo-icon { font-size: 1.8rem; }
@@ -21,7 +20,6 @@
         .sidebar-bottom { display: flex; flex-direction: column; gap: 16px; font-size: 0.9rem; color: #666; margin-top: 20px;}
         .sidebar-bottom div { cursor: pointer; display: flex; align-items: center; gap: 8px; }
 
-        /* 右上角 */
         .right-actions { position: fixed; top: 22px; right: 36px; display: flex; gap: 12px; z-index: 100; align-items: center; }
         .action-btn { background: #fff; border: 1px solid #ddd; padding: 7px 14px; border-radius: 6px; cursor: pointer; color: #555; font-size: 0.88rem; text-decoration: none; transition: all 0.2s; }
         .action-btn:hover { border-color: #999; color: #333; }
@@ -33,7 +31,6 @@
         .logout-mini { background: none; border: none; color: #d93025; cursor: pointer; font-size: 0.82rem; padding: 2px 4px; }
         .logout-mini:hover { text-decoration: underline; }
 
-        /* 主内容：左右两栏布局 */
         .main-content { margin-left: 240px; flex: 1; padding: 36px 36px 40px 48px; max-width: 1560px; display: flex; flex-direction: column; gap: 24px; }
         .section-title { font-size: 0.95rem; font-weight: 500; color: #333; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
 
@@ -66,7 +63,6 @@
 
         .empty-results { color: #999; font-size: 0.85rem; text-align: center; padding: 30px 10px; }
 
-        /* 上传区 */
         .upload-zone { border: 1px dashed #ccc; border-radius: 6px; background: #fafafa; min-height: 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; position: relative; padding: 10px; }
         .upload-zone.dragover { border-color: #1a73e8; background: #e8f2ff; border-width: 2px; }
         .upload-icon { width: 24px; height: 24px; background: #333; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; margin-bottom: 8px; }
@@ -74,13 +70,11 @@
         .upload-subtext { font-size: 0.75rem; color: #888; text-align: center; }
         .paste-tip { font-size: 0.75rem; color: #1a73e8; margin-top: 6px; font-weight: bold; background: #e3f2fd; padding: 2px 6px; border-radius: 4px; }
 
-        /* 预览图 */
         .image-preview-list { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
         .preview-item { position: relative; width: 80px; height: 80px; border-radius: 6px; border: 1px solid #ddd; overflow: hidden; }
         .preview-item img { width: 100%; height: 100%; object-fit: cover; }
         .preview-item .remove-btn { position: absolute; top: 2px; right: 2px; background: rgba(0,0,0,0.5); color: #fff; border: none; border-radius: 50%; width: 20px; height: 20px; cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center; }
 
-        /* 提示词 */
         .prompt-textarea { width: 100%; height: 110px; border: 1px dashed #ccc; border-radius: 6px; padding: 12px; font-size: 0.95rem; resize: none; font-family: inherit; background: #fafafa; }
         .prompt-textarea:focus { outline: none; border-color: #999; background: #fff; }
         .prompt-actions { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.85rem; }
@@ -89,7 +83,6 @@
         .action-link.grey { color: #999; }
         .action-link:hover { text-decoration: underline; }
 
-        /* 模型选择 */
         .model-select-wrapper { border: 1px solid #ccc; border-radius: 6px; padding: 12px; display: flex; align-items: center; gap: 12px; background: #fff; cursor: pointer; position: relative; }
         .model-icon { width: 40px; height: 40px; background: #e3f2fd; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
         .model-info { flex: 1; }
@@ -97,28 +90,23 @@
         .model-desc { font-size: 0.8rem; color: #888; margin-top: 4px; }
         .model-select-wrapper select { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 
-        /* 按钮组 */
         .size-options { display: flex; gap: 10px; flex-wrap: wrap; }
         .size-btn { border: 1px solid #ccc; border-radius: 4px; padding: 8px 16px; font-size: 0.85rem; color: #666; cursor: pointer; background: #fff; }
         .size-btn.active { border-color: #1a73e8; color: #1a73e8; background: #f0f7ff; }
         .size-btn.disabled { opacity: 0.4; cursor: not-allowed; }
 
-        /* 生成按钮 */
         .generate-btn-main { background: #3b71ca; color: white; border: none; border-radius: 4px; padding: 16px; font-size: 1.1rem; font-weight: bold; cursor: pointer; margin-top: 8px; display: flex; justify-content: center; align-items: center; gap: 8px; transition: background 0.2s; width: 100%; }
         .generate-btn-main:hover { background: #2b5bab; }
         .generate-btn-main:disabled { background: #a0b8e0; cursor: not-allowed; }
 
-        /* 状态条 */
         .status-msg { font-size: 0.82rem; text-align: center; padding: 6px 8px; border-radius: 6px; background: #f8fafc; color: #64748b; }
         .status-msg.ok { color: #0f766e; background: #ecfdf5; }
         .status-msg.err { color: #b91c1c; background: #fef2f2; }
 
-        /* 弹窗 */
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: center; cursor: zoom-out;}
         .modal-img { max-width: 90%; max-height: 85%; object-fit: contain; border-radius: 8px;}
         .modal-close { position: absolute; top: 20px; right: 30px; font-size: 40px; color: white; cursor: pointer; }
 
-        /* 登录/注册弹窗 */
         .auth-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 3000; justify-content: center; align-items: center; }
         .auth-box { background: #fff; width: 400px; max-width: 92%; border-radius: 12px; padding: 28px; box-shadow: 0 12px 36px rgba(0,0,0,0.18); position: relative; }
         .auth-close { position: absolute; top: 14px; right: 18px; font-size: 24px; color: #999; cursor: pointer; }
@@ -134,7 +122,6 @@
         .auth-submit:hover { background: #1557b0; }
         .auth-error { color: #d93025; font-size: 0.82rem; margin-top: 10px; min-height: 18px; }
 
-        /* 我的指令 */
         .custom-modal { display: none; position: fixed; top: 90px; right: 40px; z-index: 2000; width: 320px; }
         .custom-modal-content { background: #fff; border-radius: 8px; padding: 16px; max-height: 60vh; display: flex; flex-direction: column; box-shadow: 0 8px 24px rgba(0,0,0,0.12); border: 1px solid #eaeaea; }
         .custom-modal-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; margin-bottom: 12px; font-size: 0.95rem; }
@@ -147,7 +134,6 @@
         .delete-btn { color: #d93025; font-size: 0.75rem; padding: 2px 6px; border-radius: 4px; }
         .delete-btn:hover { background: #ffeaea; }
 
-        /* 侵权排查室 */
         .infringe-upload-box { border: 2px dashed #e2e8f0; border-radius: 8px; background-color: #f8fafc; min-height: 360px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; position: relative; padding: 20px; }
         .infringe-upload-box:hover, .infringe-upload-box.dragover { border-color: #3b82f6; background-color: #eff6ff; }
         .infringe-upload-box .upload-icon { width: 36px; height: 36px; background: #1e293b; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 12px; font-weight: 300; }
@@ -174,7 +160,6 @@
         .verdict-box.risk-high { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
         .verdict-box.risk-low { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
 
-        /* 趋势搜图室 */
         .trend-tabs { display: flex; gap: 12px; border-bottom: 1px solid #eaeaea; margin-bottom: 24px; }
         .trend-tab { padding: 10px 16px; cursor: pointer; font-size: 15px; color: #666; border-bottom: 2px solid transparent; font-weight: 500; transition: all 0.2s; }
         .trend-tab.active { color: #1a73e8; border-bottom-color: #1a73e8; }
@@ -228,7 +213,7 @@
         </div>
     </div>
 
-    <!-- ================= 图像实验室（左右布局） ================= -->
+    <!-- ================= 图像实验室 ================= -->
     <div class="main-content page-section active" id="page-image-lab">
         <div class="lab-layout">
             <div class="lab-form">
@@ -313,7 +298,7 @@
         </div>
     </div>
 
-    <!-- ================= 视频实验室（左右布局，默认自适应） ================= -->
+    <!-- ================= 视频实验室 ================= -->
     <div class="main-content page-section" id="page-video-lab">
         <div class="lab-layout">
             <div class="lab-form">
@@ -471,14 +456,12 @@
         </div>
     </div>
 
-    <!-- 放大/播放弹窗 -->
     <div class="modal" id="imageModal" onclick="closeModal(event)">
         <span class="modal-close" onclick="closeModal(event)">&times;</span>
         <img class="modal-img" id="modalImage" src="" style="display:none;">
         <video class="modal-img" id="modalVideo" controls autoplay playsinline style="display:none;"></video>
     </div>
 
-    <!-- 登录/注册弹窗 -->
     <div class="auth-modal" id="authModal" onclick="if(event.target===this) closeAuthModal()">
         <div class="auth-box">
             <span class="auth-close" onclick="closeAuthModal()">&times;</span>
@@ -518,7 +501,6 @@
         </div>
     </div>
 
-    <!-- 我的指令弹窗 -->
     <div class="custom-modal" id="myPromptsModal" onclick="closeMyPrompts(event)">
         <div class="custom-modal-content" onclick="event.stopPropagation()">
             <div class="custom-modal-header">
@@ -532,6 +514,42 @@
     <script>
         const MAX_RESULTS = 10;
         const MAX_CLICK_COUNT = 3;
+
+        // ===== 带超时和重试的 fetch 封装 =====
+        async function fetchWithRetry(url, options, retries, backoff, timeoutMs) {
+            retries = retries == null ? 3 : retries;
+            backoff = backoff == null ? 1500 : backoff;
+            timeoutMs = timeoutMs == null ? 60000 : timeoutMs;
+            let lastErr = null;
+            for (let i = 0; i < retries; i++) {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+                try {
+                    const opts = Object.assign({}, options || {}, { signal: controller.signal });
+                    const res = await fetch(url, opts);
+                    clearTimeout(timeoutId);
+                    if (res.status >= 500 || res.status === 429) {
+                        lastErr = new Error('服务器暂时繁忙(' + res.status + ')');
+                        if (i < retries - 1) {
+                            await new Promise(r => setTimeout(r, backoff * (i + 1)));
+                            continue;
+                        }
+                    }
+                    return res;
+                } catch (err) {
+                    clearTimeout(timeoutId);
+                    lastErr = err;
+                    if (i < retries - 1) {
+                        await new Promise(r => setTimeout(r, backoff * (i + 1)));
+                    }
+                }
+            }
+            throw lastErr || new Error('网络请求失败');
+        }
+
+        function generateClientRequestId() {
+            return 'req-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+        }
 
         function getAuthUser() {
             try { return JSON.parse(localStorage.getItem('authUser') || 'null'); } catch(e) { return null; }
@@ -590,10 +608,10 @@
             if (!phone) return errEl.textContent = '请输入手机号码';
             if (!password || password.length < 4) return errEl.textContent = '登录密码至少 4 位';
             try {
-                const res = await fetch('/api/register', {
+                const res = await fetchWithRetry('/api/register', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ nickname, phone, password })
-                });
+                }, 3, 1000, 15000);
                 const text = await res.text();
                 let data;
                 try { data = JSON.parse(text); } catch { throw new Error('服务返回异常: ' + text.slice(0, 80)); }
@@ -609,10 +627,10 @@
             const errEl = document.getElementById('loginError');
             if (!phone || !password) return errEl.textContent = '请输入手机号和密码';
             try {
-                const res = await fetch('/api/login', {
+                const res = await fetchWithRetry('/api/login', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ phone, password })
-                });
+                }, 3, 1000, 15000);
                 const text = await res.text();
                 let data;
                 try { data = JSON.parse(text); } catch { throw new Error('服务返回异常: ' + text.slice(0, 80)); }
@@ -633,7 +651,7 @@
             const user = getAuthUser();
             if (!user) { renderAuthArea(); return; }
             try {
-                const res = await fetch('/api/me', { headers: getAuthHeaders() });
+                const res = await fetchWithRetry('/api/me', { headers: getAuthHeaders() }, 2, 1000, 10000);
                 const text = await res.text();
                 let data;
                 try { data = JSON.parse(text); } catch { return; }
@@ -642,7 +660,6 @@
             } catch (e) { renderAuthArea(); }
         }
 
-        // ===== 状态 =====
         let imageState = { model: 'gpt-image-2.6', size: '1K', quality: 'auto', format: 'png', count: 1, files: [] };
         let videoState = { model: 'wan-3.0', ratio: 'adaptive', res: '720p', duration: 5, file: null };
         let infringeState = { file: null };
@@ -680,10 +697,9 @@
             if (nav) nav.classList.add('active');
         }
 
-        // ===== 图片压缩（解决多张参考图失败） =====
         function compressImageFile(file, maxDim, quality) {
-            maxDim = maxDim || 1600;
-            quality = quality || 0.85;
+            maxDim = maxDim || 1400;
+            quality = quality || 0.82;
             return new Promise(function(resolve) {
                 if (!file || !file.type || file.type.indexOf('image/') !== 0) {
                     return resolve(null);
@@ -728,7 +744,6 @@
             });
         }
 
-        // ===== 拖拽上传绑定 =====
         function setupDropZone(zoneId, onFiles) {
             const zone = document.getElementById(zoneId);
             if (!zone) return;
@@ -754,7 +769,7 @@
             });
         }
 
-        // ===== 趋势搜图 =====
+        // 趋势搜图
         function switchTrendTab(tab) {
             document.getElementById('tab-text').classList.remove('active');
             document.getElementById('tab-image').classList.remove('active');
@@ -790,7 +805,7 @@
         }
         async function handleTrendImageUpload(files) {
             if (!files || !files[0]) return;
-            const processed = await compressImageFile(files[0], 1600, 0.85);
+            const processed = await compressImageFile(files[0], 1400, 0.82);
             if (!processed) return;
             trendState.file = processed.file;
             trendState.imageUrl = '';
@@ -811,7 +826,7 @@
                 try {
                     const fd = new FormData();
                     fd.append('file', trendState.file);
-                    const res = await fetch('https://yukiapi.site/upload', { method: 'POST', body: fd });
+                    const res = await fetchWithRetry('https://yukiapi.site/upload', { method: 'POST', body: fd }, 2, 1000, 15000);
                     if (!res.ok) throw new Error('图床接口异常');
                     const data = await res.json();
                     finalUrl = data.url || data.direct_url;
@@ -870,7 +885,6 @@
             document.body.removeChild(form);
         }
 
-        // ===== 我的指令 =====
         function addToMyPrompts() {
             const isImage = document.getElementById('page-image-lab').classList.contains('active');
             const prompt = isImage ? document.getElementById('imagePromptInput').value.trim() : document.getElementById('videoPromptInput').value.trim();
@@ -920,7 +934,6 @@
             }
         });
 
-        // ===== 粘贴上传 =====
         document.addEventListener('paste', async function(e) {
             const items = (e.clipboardData || e.originalEvent.clipboardData).items;
             const files = [];
@@ -943,7 +956,6 @@
             }
         });
 
-        // ===== 图像/视频 UI =====
         function changeImageModel(val) {
             imageState.model = val;
             const cfg = imageModels[val] || imageModels['gpt-image-2.6'];
@@ -1072,7 +1084,6 @@
             }
         }
 
-        // ===== 图片处理 =====
         async function handleImageUpload(files) {
             const fileArr = Array.from(files || []).filter(function(f) { return f && f.type && f.type.indexOf('image/') === 0; });
             if (fileArr.length === 0) return;
@@ -1081,7 +1092,7 @@
                 if (fileArr.length === 0) return alert('最多上传 3 张参考图');
             }
             for (let i = 0; i < fileArr.length; i++) {
-                const processed = await compressImageFile(fileArr[i], 1600, 0.85);
+                const processed = await compressImageFile(fileArr[i], 1400, 0.82);
                 if (processed) imageState.files.push(processed);
             }
             updateImagePreviews();
@@ -1097,7 +1108,7 @@
         }
         async function handleVideoImageUpload(files) {
             if (!files || !files[0]) return;
-            const processed = await compressImageFile(files[0], 1600, 0.85);
+            const processed = await compressImageFile(files[0], 1400, 0.82);
             if (!processed) return;
             videoState.file = processed.file;
             const safeUrl = escapeAttr(processed.dataUrl);
@@ -1108,10 +1119,9 @@
                 '</div>';
         }
 
-        // ===== 侵权排查 =====
         async function handleInfringeImageUpload(files) {
             if (!files || !files[0]) return;
-            const processed = await compressImageFile(files[0], 1600, 0.85);
+            const processed = await compressImageFile(files[0], 1400, 0.82);
             if (!processed) return;
             infringeState.file = processed.file;
             const safeUrl = escapeAttr(processed.dataUrl);
@@ -1174,7 +1184,6 @@
             }, 3000);
         }
 
-        // ===== 右侧结果渲染（最多10条，可滚动） =====
         function renderImageResults() {
             const area = document.getElementById('imageResultArea');
             if (!area) return;
@@ -1258,8 +1267,8 @@
             updateVideoBtnState();
         }
 
-        // ===== 轮询 =====
-        async function pollResult(taskIds, type, resultArea, btn, prompt, size, ratio, duration, resolution) {
+        // ===== 轮询（带安全重试） =====
+        async function pollResult(taskIds, type, prompt, size, ratio, duration, resolution) {
             let attempts = 0;
             const interval = setInterval(async function() {
                 attempts++;
@@ -1271,7 +1280,7 @@
                             size: size || '', ratio: ratio || '',
                             duration: duration || '', resolution: resolution || ''
                         });
-                        const res = await fetch('/api/result?' + params.toString(), { headers: getAuthHeaders() });
+                        const res = await fetchWithRetry('/api/result?' + params.toString(), { headers: getAuthHeaders() }, 2, 1500, 15000);
                         const text = await res.text();
                         let data;
                         try { data = JSON.parse(text); } catch { return { status: 'failed', error: '响应解析失败' }; }
@@ -1310,7 +1319,6 @@
                     } else {
                         const progress = Math.max.apply(null, results.map(function(r) { return r.progress || 0; }));
                         const p = progress || Math.min(attempts * 5, 90);
-                        const statusHtml = '<div class="status-msg">正在生成中... ' + p + '%</div>';
                         if (type === 'video') { videoStatusMsg = '正在生成中... ' + p + '%'; renderVideoResults(); }
                         else { imageStatusMsg = '正在生成中... ' + p + '%'; renderImageResults(); }
                     }
@@ -1322,20 +1330,20 @@
                     }
                 } catch (e) {
                     console.error(e);
-                    if (attempts >= 3) {
+                    if (attempts >= 5) {
                         clearInterval(interval);
                         if (type === 'video') { videoStatusMsg = '❌ 网络异常：' + e.message; renderVideoResults(); updateVideoBtnState(); }
                         else { imageStatusMsg = '❌ 网络异常：' + e.message; renderImageResults(); updateImageBtnState(); }
                     }
                 }
-            }, 3000);
+            }, 3500);
         }
 
-        // ===== 提交图像（最多连续3次） =====
+        // ===== 提交图像（幂等 clientRequestId + 自动重试） =====
         async function generateImage() {
             if (!getAuthUser()) { openAuthModal('register'); return alert('使用功能前请先注册/登录账号'); }
             if (imageClickCount >= MAX_CLICK_COUNT) {
-                return alert('最多连续生成 ' + MAX_CLICK_COUNT + ' 次，请等待结果或清空结果后继续');
+                return alert('最多连续生成 ' + MAX_CLICK_COUNT + ' 次，请清空结果后继续');
             }
             const prompt = document.getElementById('imagePromptInput').value.trim();
             if (!prompt) return alert('请输入提示词');
@@ -1343,21 +1351,46 @@
             const btn = document.getElementById('imageGenerateBtn');
             btn.disabled = true;
             btn.innerHTML = '提交任务中...';
-            try {
-                const fd = new FormData();
-                fd.append('type', 'image');
-                fd.append('prompt', prompt);
-                fd.append('model', imageState.model);
-                fd.append('size', imageState.size);
-                fd.append('quality', imageState.quality);
-                fd.append('outputFormat', imageState.format);
-                fd.append('count', imageState.count);
-                imageState.files.forEach(function(f) { fd.append('images', f.file); });
+            const clientRequestId = generateClientRequestId();
 
-                const res = await fetch('/api/generate', { method: 'POST', headers: getAuthHeaders(), body: fd });
-                const text = await res.text();
-                let data;
-                try { data = JSON.parse(text); } catch { throw new Error('服务返回异常: ' + text.slice(0, 100)); }
+            try {
+                const buildFormData = function() {
+                    const fd = new FormData();
+                    fd.append('type', 'image');
+                    fd.append('prompt', prompt);
+                    fd.append('model', imageState.model);
+                    fd.append('size', imageState.size);
+                    fd.append('quality', imageState.quality);
+                    fd.append('outputFormat', imageState.format);
+                    fd.append('count', imageState.count);
+                    fd.append('clientRequestId', clientRequestId);
+                    imageState.files.forEach(function(f) { fd.append('images', f.file); });
+                    return fd;
+                };
+
+                let res = null;
+                let data = null;
+                let lastErr = null;
+                for (let attempt = 0; attempt < 3; attempt++) {
+                    try {
+                        res = await fetch('/api/generate', {
+                            method: 'POST',
+                            headers: getAuthHeaders(),
+                            body: buildFormData()
+                        });
+                        const text = await res.text();
+                        try { data = JSON.parse(text); } catch { throw new Error('服务返回异常: ' + text.slice(0, 100)); }
+                        break;
+                    } catch (err) {
+                        lastErr = err;
+                        if (attempt < 2) {
+                            imageStatusMsg = '网络波动，正在安全重试提交(' + (attempt + 2) + '/3)...';
+                            renderImageResults();
+                            await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
+                        }
+                    }
+                }
+                if (!data) throw lastErr || new Error('提交失败');
                 if (!data.success) throw new Error(data.error);
                 if (typeof data.credits === 'number') updateNavCredits(data.credits);
 
@@ -1366,20 +1399,20 @@
                 renderImageResults();
                 updateImageBtnState();
 
-                pollResult(data.taskIds, 'image', document.getElementById('imageResultArea'), btn, prompt, imageState.size, '', '', '');
+                pollResult(data.taskIds, 'image', prompt, imageState.size, '', '', '');
             } catch (e) {
                 alert(e.message);
-                imageStatusMsg = '❌ ' + e.message;
+                imageStatusMsg = '❌ ' + e.message + '（如果后台已提交成功，可刷新后到历史记录查看）';
                 renderImageResults();
                 updateImageBtnState();
             }
         }
 
-        // ===== 提交视频（最多连续3次） =====
+        // ===== 提交视频（幂等 clientRequestId + 自动重试） =====
         async function generateVideo() {
             if (!getAuthUser()) { openAuthModal('register'); return alert('使用功能前请先注册/登录账号'); }
             if (videoClickCount >= MAX_CLICK_COUNT) {
-                return alert('最多连续生成 ' + MAX_CLICK_COUNT + ' 次，请等待结果或清空结果后继续');
+                return alert('最多连续生成 ' + MAX_CLICK_COUNT + ' 次，请清空结果后继续');
             }
             const prompt = document.getElementById('videoPromptInput').value.trim();
             if (!prompt) return alert('请输入提示词');
@@ -1387,20 +1420,44 @@
             const btn = document.getElementById('videoGenerateBtn');
             btn.disabled = true;
             btn.innerHTML = '提交任务中...';
-            try {
-                const fd = new FormData();
-                fd.append('type', 'video');
-                fd.append('prompt', prompt);
-                fd.append('model', videoState.model);
-                fd.append('ratio', videoState.ratio);
-                fd.append('resolution', videoState.res);
-                fd.append('duration', videoState.duration);
-                if (videoState.file) fd.append('firstFrame', videoState.file);
+            const clientRequestId = generateClientRequestId();
 
-                const res = await fetch('/api/generate', { method: 'POST', headers: getAuthHeaders(), body: fd });
-                const text = await res.text();
-                let data;
-                try { data = JSON.parse(text); } catch { throw new Error('服务返回异常: ' + text.slice(0, 100)); }
+            try {
+                const buildFormData = function() {
+                    const fd = new FormData();
+                    fd.append('type', 'video');
+                    fd.append('prompt', prompt);
+                    fd.append('model', videoState.model);
+                    fd.append('ratio', videoState.ratio);
+                    fd.append('resolution', videoState.res);
+                    fd.append('duration', videoState.duration);
+                    fd.append('clientRequestId', clientRequestId);
+                    if (videoState.file) fd.append('firstFrame', videoState.file);
+                    return fd;
+                };
+
+                let data = null;
+                let lastErr = null;
+                for (let attempt = 0; attempt < 3; attempt++) {
+                    try {
+                        const res = await fetch('/api/generate', {
+                            method: 'POST',
+                            headers: getAuthHeaders(),
+                            body: buildFormData()
+                        });
+                        const text = await res.text();
+                        try { data = JSON.parse(text); } catch { throw new Error('服务返回异常: ' + text.slice(0, 100)); }
+                        break;
+                    } catch (err) {
+                        lastErr = err;
+                        if (attempt < 2) {
+                            videoStatusMsg = '网络波动，正在安全重试提交(' + (attempt + 2) + '/3)...';
+                            renderVideoResults();
+                            await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
+                        }
+                    }
+                }
+                if (!data) throw lastErr || new Error('提交失败');
                 if (!data.success) throw new Error(data.error);
                 if (typeof data.credits === 'number') updateNavCredits(data.credits);
 
@@ -1409,16 +1466,15 @@
                 renderVideoResults();
                 updateVideoBtnState();
 
-                pollResult(data.taskIds, 'video', document.getElementById('videoResultArea'), btn, prompt, '', videoState.ratio, videoState.duration, videoState.res);
+                pollResult(data.taskIds, 'video', prompt, '', videoState.ratio, videoState.duration, videoState.res);
             } catch (e) {
                 alert(e.message);
-                videoStatusMsg = '❌ ' + e.message;
+                videoStatusMsg = '❌ ' + e.message + '（如果后台已提交成功，可刷新后到历史记录查看）';
                 renderVideoResults();
                 updateVideoBtnState();
             }
         }
 
-        // ===== 弹窗 =====
         function openModalWithMedia(url, type) {
             if (!url) return;
             const modal = document.getElementById('imageModal');
@@ -1475,7 +1531,6 @@
             } catch (e) { alert('下载失败，请右键另存为。'); }
         }
 
-        // ===== 历史重编辑恢复 =====
         function restoreHistoryData() {
             const dataStr = localStorage.getItem('reEditData');
             if (!dataStr) return;

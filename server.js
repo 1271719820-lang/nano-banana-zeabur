@@ -35,6 +35,18 @@ const USERS_FILE = path.join(__dirname, 'users.json');
 let pool = null;
 let jsonUsers = {};
 
+// ===== 幂等缓存：防止网络断开重试导致重复扣费 =====
+const idempotencyCache = new Map(); // clientRequestId -> { promise, timestamp }
+
+setInterval(() => {
+    const now = Date.now();
+    for (const [key, val] of idempotencyCache.entries()) {
+        if (now - val.timestamp > 10 * 60 * 1000) {
+            idempotencyCache.delete(key);
+        }
+    }
+}, 60 * 1000);
+
 function normalizeUser(key, v) {
     return {
         phone: v.phone || key,
@@ -391,7 +403,7 @@ async function adminGetUserDetail(phone) {
     }
 }
 
-// ===== 计算逻辑 =====
+// ===== 计算与解析 =====
 function calculateImageCost(model, size) {
     return IMAGE_PRICING[model]?.[size] || 2;
 }
@@ -408,7 +420,6 @@ function enforceResolutionPrompt(prompt, targetSize) {
     return `${cleaned}\n\n[System Strict Constraint: Output resolution must be exactly ${targetSize}.]`;
 }
 
-// 安全解析 GRSAI 返回内容（兼容 JSON 与 SSE 文本）
 function parseGrsaiResponse(rawText) {
     if (!rawText) return null;
     try { return JSON.parse(rawText); } catch (_) {}
@@ -436,6 +447,10 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
+
+app.get('/api/health', (req, res) => {
+    res.json({ status: 'ok', mode: USE_PG ? 'postgres' : 'json', timestamp: Date.now() });
+});
 
 const storage = multer.memoryStorage();
 const upload = multer({ storage, limits: { fileSize: 50 * 1024 * 1024 } });
@@ -507,107 +522,135 @@ app.post('/api/generate', upload.fields([{ name: 'images', maxCount: 3 }, { name
         const user = await getAuthUser(req);
         if (!user) return res.status(401).json({ success: false, error: '请先注册/登录账号' });
 
-        const { type, prompt, model, size: rawSize, ratio, duration, resolution, quality, outputFormat, count = 1 } = req.body;
-        if (!prompt) return res.status(400).json({ success: false, error: '请输入提示词' });
+        const clientRequestId = (req.body.clientRequestId || '').toString().trim();
 
-        const drawCount = parseInt(count) || 1;
-        let size = rawSize || '1K';
-        if (type === 'image' && model === 'gpt-image-2.6') size = '1K';
-
-        if (type === 'video' && model === 'agnes-video-2.5' && parseInt(duration) > 12) {
-            return res.status(400).json({ success: false, error: 'Agnes Video 2.5 最大支持 12 秒' });
+        // 幂等：如果同一个 clientRequestId 已在处理/已完成，直接共享同一个 Promise，避免重复扣费
+        if (clientRequestId && idempotencyCache.has(clientRequestId)) {
+            const cached = idempotencyCache.get(clientRequestId);
+            try {
+                const result = await cached.promise;
+                return res.json(result);
+            } catch (err) {
+                idempotencyCache.delete(clientRequestId);
+                return res.status(500).json({ success: false, error: err.message });
+            }
         }
 
-        const singleCost = type === 'image'
-            ? calculateImageCost(model, size)
-            : calculateVideoCost(model, parseInt(duration), resolution);
-        const totalCost = singleCost * drawCount;
+        const executeGenerate = async () => {
+            const { type, prompt, model, size: rawSize, ratio, duration, resolution, quality, outputFormat, count = 1 } = req.body;
+            if (!prompt) throw new Error('请输入提示词');
 
-        const afterCredits = await deductCredits(user.phone, totalCost);
-        if (afterCredits === null) {
-            return res.status(402).json({ success: false, error: `积分不足，需要 ${totalCost} 积分，请充值` });
-        }
+            const drawCount = parseInt(count) || 1;
+            let size = rawSize || '1K';
+            if (type === 'image' && model === 'gpt-image-2.6') size = '1K';
 
-        let taskIds = [];
-        try {
-            for (let i = 0; i < drawCount; i++) {
-                const grsaiBody = {
-                    model,
-                    prompt: type === 'image' ? enforceResolutionPrompt(prompt, size) : prompt,
-                    replyType: 'async'
-                };
-
-                if (type === 'image') {
-                    const imgFiles = req.files?.['images'] || [];
-                    if (imgFiles.length > 0) {
-                        grsaiBody.images = imgFiles.slice(0, 3).map(f => {
-                            const mime = normalizeMime(f.mimetype);
-                            return `data:${mime};base64,${f.buffer.toString('base64')}`;
-                        });
-                    }
-                    if (model === 'gpt-image-2.6') {
-                        grsaiBody.aspectRatio = '1024x1024';
-                        if (quality) grsaiBody.quality = quality;
-                        if (outputFormat) grsaiBody.outputFormat = outputFormat;
-                    } else if (model === 'gpt-image-2.6-flare') {
-                        grsaiBody.aspectRatio = SIZE_TO_PIXEL[size] || '1024x1024';
-                        if (quality) grsaiBody.quality = quality;
-                        if (outputFormat) grsaiBody.outputFormat = outputFormat;
-                    } else {
-                        grsaiBody.aspectRatio = 'auto';
-                        grsaiBody.imageSize = size;
-                    }
-                } else {
-                    grsaiBody.aspectRatio = ratio || 'adaptive';
-                    grsaiBody.resolution = resolution;
-                    grsaiBody.duration = parseInt(duration);
-                    if (req.files?.['firstFrame']?.[0]) {
-                        const ff = req.files['firstFrame'][0];
-                        grsaiBody.firstFrame = `data:${normalizeMime(ff.mimetype)};base64,${ff.buffer.toString('base64')}`;
-                    }
-                }
-
-                console.log(`[提交任务 ${i + 1}/${drawCount}] 用户: ${user.phone}, 模型: ${model}, 参考图数: ${grsaiBody.images ? grsaiBody.images.length : 0}`);
-
-                const response = await fetch(`${GRSAI_BASE_URL}/v1/api/generate`, {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${GRSAI_API_KEY}`,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(grsaiBody)
-                });
-
-                const rawText = await response.text();
-                const data = parseGrsaiResponse(rawText);
-
-                if (!response.ok || !data || data.status === 'failed') {
-                    const errMsg = (data && (data.error || data.msg)) || rawText.slice(0, 200) || '提交任务失败';
-                    throw new Error(errMsg);
-                }
-                if (!data.id) {
-                    throw new Error('上游未返回任务 ID: ' + rawText.slice(0, 150));
-                }
-                taskIds.push(data.id);
+            if (type === 'video' && model === 'agnes-video-2.5' && parseInt(duration) > 12) {
+                throw new Error('Agnes Video 2.5 最大支持 12 秒');
             }
 
-            const currentCredits = await (async () => {
-                if (USE_PG) {
-                    const r = await pool.query('SELECT credits FROM users WHERE phone = $1', [user.phone]);
-                    return r.rows[0]?.credits ?? afterCredits;
-                }
-                return jsonUsers[user.phone]?.credits ?? afterCredits;
-            })();
+            const singleCost = type === 'image'
+                ? calculateImageCost(model, size)
+                : calculateVideoCost(model, parseInt(duration), resolution);
+            const totalCost = singleCost * drawCount;
 
-            res.json({ success: true, taskIds, credits: currentCredits, cost: totalCost, type });
-        } catch (error) {
-            const refund = totalCost - (taskIds.length * singleCost);
-            await refundCredits(user.phone, refund);
-            throw new Error(`提交失败: ${error.message} (已退还未提交部分积分)`);
+            const afterCredits = await deductCredits(user.phone, totalCost);
+            if (afterCredits === null) {
+                const err = new Error(`积分不足，需要 ${totalCost} 积分，请充值`);
+                err.statusCode = 402;
+                throw err;
+            }
+
+            let taskIds = [];
+            try {
+                for (let i = 0; i < drawCount; i++) {
+                    const grsaiBody = {
+                        model,
+                        prompt: type === 'image' ? enforceResolutionPrompt(prompt, size) : prompt,
+                        replyType: 'async'
+                    };
+
+                    if (type === 'image') {
+                        const imgFiles = req.files?.['images'] || [];
+                        if (imgFiles.length > 0) {
+                            grsaiBody.images = imgFiles.slice(0, 3).map(f => {
+                                const mime = normalizeMime(f.mimetype);
+                                return `data:${mime};base64,${f.buffer.toString('base64')}`;
+                            });
+                        }
+                        if (model === 'gpt-image-2.6') {
+                            grsaiBody.aspectRatio = '1024x1024';
+                            if (quality) grsaiBody.quality = quality;
+                            if (outputFormat) grsaiBody.outputFormat = outputFormat;
+                        } else if (model === 'gpt-image-2.6-flare') {
+                            grsaiBody.aspectRatio = SIZE_TO_PIXEL[size] || '1024x1024';
+                            if (quality) grsaiBody.quality = quality;
+                            if (outputFormat) grsaiBody.outputFormat = outputFormat;
+                        } else {
+                            grsaiBody.aspectRatio = 'auto';
+                            grsaiBody.imageSize = size;
+                        }
+                    } else {
+                        grsaiBody.aspectRatio = ratio || 'adaptive';
+                        grsaiBody.resolution = resolution;
+                        grsaiBody.duration = parseInt(duration);
+                        if (req.files?.['firstFrame']?.[0]) {
+                            const ff = req.files['firstFrame'][0];
+                            grsaiBody.firstFrame = `data:${normalizeMime(ff.mimetype)};base64,${ff.buffer.toString('base64')}`;
+                        }
+                    }
+
+                    console.log(`[提交任务 ${i + 1}/${drawCount}] 用户: ${user.phone}, 模型: ${model}, 参考图数: ${grsaiBody.images ? grsaiBody.images.length : 0}`);
+
+                    const response = await fetch(`${GRSAI_BASE_URL}/v1/api/generate`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${GRSAI_API_KEY}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(grsaiBody)
+                    });
+
+                    const rawText = await response.text();
+                    const data = parseGrsaiResponse(rawText);
+
+                    if (!response.ok || !data || data.status === 'failed') {
+                        const errMsg = (data && (data.error || data.msg)) || rawText.slice(0, 200) || '提交任务失败';
+                        throw new Error(errMsg);
+                    }
+                    if (!data.id) {
+                        throw new Error('上游未返回任务 ID: ' + rawText.slice(0, 150));
+                    }
+                    taskIds.push(data.id);
+                }
+
+                const currentCredits = await (async () => {
+                    if (USE_PG) {
+                        const r = await pool.query('SELECT credits FROM users WHERE phone = $1', [user.phone]);
+                        return r.rows[0]?.credits ?? afterCredits;
+                    }
+                    return jsonUsers[user.phone]?.credits ?? afterCredits;
+                })();
+
+                return { success: true, taskIds, credits: currentCredits, cost: totalCost, type };
+            } catch (error) {
+                const refund = totalCost - (taskIds.length * singleCost);
+                await refundCredits(user.phone, refund);
+                throw new Error(`提交失败: ${error.message} (已退还未提交部分积分)`);
+            }
+        };
+
+        const taskPromise = executeGenerate();
+
+        if (clientRequestId) {
+            idempotencyCache.set(clientRequestId, { promise: taskPromise, timestamp: Date.now() });
+            taskPromise.catch(() => idempotencyCache.delete(clientRequestId));
         }
+
+        const result = await taskPromise;
+        res.json(result);
     } catch (e) {
         console.error('生成错误:', e.message);
-        res.status(500).json({ success: false, error: e.message });
+        res.status(e.statusCode || 500).json({ success: false, error: e.message });
     }
 });
 
@@ -772,7 +815,7 @@ app.delete('/api/admin/user/:phone', verifyAdmin, async (req, res) => {
     }
 });
 
-// ===== 启动 =====
+// ===== 启动与超时配置 =====
 async function start() {
     if (USE_PG) {
         try { await initDB(); } catch (e) { console.error('❌ PostgreSQL 初始化失败:', e.message); }
@@ -781,13 +824,18 @@ async function start() {
         console.log('ℹ️ 未检测到 DATABASE_URL，当前使用本地 users.json 文件模式');
     }
 
-    app.listen(PORT, '0.0.0.0', () => {
+    const server = app.listen(PORT, '0.0.0.0', () => {
         console.log(`\n🚀 ===== 天才新星 后端服务已启动 =====`);
         console.log(`📡 主页地址: http://localhost:${PORT}`);
         console.log(`🛠️ 管理后台: http://localhost:${PORT}/admin.html`);
         console.log(`🗄️ 数据模式: ${USE_PG ? 'PostgreSQL (DATABASE_URL)' : '本地 users.json'}`);
         console.log(`================================\n`);
     });
+
+    // 修复 Railway 反向代理场景下的 ERR_CONNECTION_CLOSED
+    server.keepAliveTimeout = 65000;
+    server.headersTimeout = 66000;
+    server.requestTimeout = 300000;
 }
 
 start();
